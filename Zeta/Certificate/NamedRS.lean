@@ -10,12 +10,15 @@ public import Zeta.Certificate.HardyZDefs
 public import Zeta.Certificate.Cpow
 public import Zeta.Certificate.HardyZ
 public import Zeta.Certificate.Named
+public import Zeta.Certificate.MainSumLoop
+public meta import Zeta.Certificate.MainSumLoop
 
 /-!
 # Named Riemann–Siegel enclosures
 
-The Riemann–Siegel counterpart of `Zeta.Certificate.Named`: the cutoff, the main-sum step builders
-(`mainSumStepNear`, `mainSumPairNear`), the named enclosures of `hardyZApproximantRS`,
+The Riemann–Siegel counterpart of `Zeta.Certificate.Named`: the cutoff, the main-sum builders
+(`mainSumLoopNear?`, and `mainSumStepNear`, `mainSumPairNear` for the step-by-step path), the
+named enclosures of `hardyZApproximantRS`,
 `hardyZApproximantRS₀` and their error bounds, and the tactics `hardy_sign_change_rs` and
 `hardy_error_ok_rs`.
 -/
@@ -182,6 +185,144 @@ meta def mainSumPairNear (S θ L₁ A₁ L₂ A₂ πM : RNear) (tE htE : Expr) 
   return { proof, x := mkApp3 (mkConst ``mainSumRS) θ.x tE (lit (b₁ + 1)),
            neg := decide (cRi < 0), cn := cRi.natAbs, cd := B, rn := rR, rd := B }
 
+/-! ### The whole main sum of an endpoint as one `mainSumRS_loop` citation (the default path) -/
+
+/-- The main-sum table of the loop for `n = 2 … ν`, from the sealed enclosures `entries` of
+`log n` and `(√n)⁻¹` on the denominator `B`: an auxiliary definition `tab : MainSumTab` (each
+entry with the running totals of `rA`, `cA`, `cA·rL`) and an auxiliary theorem
+`htab : TabValid B 2 0 0 0 tab`, built once per `B` and reused by every endpoint whose cutoff is
+at most the table's (the loop ignores the unused tail). -/
+meta def mainSumTable (B ν : ℕ) (entries : Array (RNear × RNear)) : MetaM (Expr × Expr) := do
+  if let some (ν', tabC, htabC) := (← mainSumTabCache.get)[B]? then
+    if ν ≤ ν' && (← proofsInEnv #[tabC, htabC]) then return (tabC, htabC)
+  let lit := natLitShared
+  -- running totals before each entry, and after the last
+  let mut sums : Array (ℕ × ℕ × ℕ) := #[(0, 0, 0)]
+  for (L, A) in entries do
+    let (sA, sC, sCL) := sums.back!
+    sums := sums.push (sA + A.rn, sC + A.cn, sCL + A.cn * L.rn)
+  let (sA, sC, sCL) := sums.back!
+  let mut tabE := mkConst ``MainSumTab.nil
+  let mut pf := mkAppN (mkConst ``TabValid.nil) #[lit B, lit (ν + 1), lit sA, lit sC, lit sCL]
+  for i in [0:entries.size] do
+    let j := entries.size - 1 - i
+    let n := j + 2
+    let some (L, A) := entries[j]? | throwError "mainSumTable: index"
+    let (sA, sC, sCL) := sums[j]!
+    let (sA', sC', sCL') := sums[j + 1]!
+    pf := mkAppN (mkConst ``TabValid.cons.raw)
+      #[lit B, lit n, lit (n + 1), lit L.cn, lit L.rn, lit A.cn, lit A.rn, lit sA, lit sC, lit sCL,
+        lit sA', lit sC', lit sCL', tabE, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue,
+        L.proof, A.proof, pf]
+    tabE := mkAppN (mkConst ``MainSumTab.cons)
+      #[lit L.cn, lit L.rn, lit A.cn, lit A.rn, lit sA', lit sC', lit sCL', tabE]
+  let tabName ← mkAuxDeclName `_mainSumTab
+  addDecl <| .defnDecl
+    { name := tabName, levelParams := [], type := mkConst ``MainSumTab, value := tabE
+      hints := .abbrev, safety := .safe }
+  let tabC := mkConst tabName
+  let htabName ← mkAuxLemma []
+    (mkAppN (mkConst ``TabValid) #[lit B, lit 2, lit 0, lit 0, lit 0, tabC]) pf
+  mainSumTabCache.modify (·.insert B (ν, tabC, mkConst htabName))
+  return (tabC, mkConst htabName)
+
+/-- The centre `cI` with which the loop's check accepts the term `cos (u/B)` (`isCos`) or
+`sin (u/B)` at `1/DI`: the value on the grid `B` of the ten-term Taylor polynomial, floored, or
+that of the thirteen-term one. Which of the two is decided by running the check itself (`cosCertOk`,
+`sinCertOk`: the functions whose kernel twins the loop evaluates), so the builder and the kernel
+cannot disagree. `none` when the check accepts neither (`B` beyond `2⁷⁰`, or a polynomial value
+below zero); the endpoint then takes the step path. -/
+meta def loopCentre? (isCos : Bool) (u B DI : ℕ) : Option ℕ :=
+  let w := u * u
+  let w2 := w * w
+  let ok (cn : ℕ) : Bool := if isCos then cosCertOk u B DI cn else sinCertOk u B DI cn
+  -- `(P − N)·B / Den` floored, for the sums `N`, `P` and the denominator `Den` of a polynomial
+  let centre (N P Den : ℕ) : Option ℕ :=
+    if P < N then none else
+      let cn := (P - N) * B / Den
+      if ok cn then some cn else none
+  let short : Option ℕ :=
+    if isCos then
+      centre (w * (3201186852864000 * B ^ 16 + w2 * (8892185702400 * B ^ 12
+          + w2 * (1764322560 * B ^ 8 + w2 * (73440 * B ^ 4 + w2)))))
+        (6402373705728000 * B ^ 18 + w2 * (266765571072000 * B ^ 14
+          + w2 * (158789030400 * B ^ 10 + w2 * (13366080 * B ^ 6 + w2 * (306 * B ^ 2)))))
+        (B ^ 18 * 6402373705728000)
+    else
+      centre (u * w * (20274183401472000 * B ^ 16 + w2 * (24135932620800 * B ^ 12
+          + w2 * (3047466240 * B ^ 8 + w2 * (93024 * B ^ 4 + w2)))))
+        (u * (121645100408832000 * B ^ 18 + w2 * (1013709170073600 * B ^ 14
+          + w2 * (335221286400 * B ^ 10 + w2 * (19535040 * B ^ 6 + w2 * (342 * B ^ 2))))))
+        (B ^ 19 * 121645100408832000)
+  short.orElse fun _ =>
+    if isCos then
+      centre (w * (310224200866619719680000 * B ^ 22 + w2 * (861733891296165888000 * B ^ 18
+          + w2 * (170978946685747200 * B ^ 14 + w2 * (7117005772800 * B ^ 10
+          + w2 * (96909120 * B ^ 6 + w2 * (552 * B ^ 2)))))))
+        (620448401733239439360000 * B ^ 24 + w2 * (25852016738884976640000 * B ^ 20
+          + w2 * (15388105201717248000 * B ^ 16 + w2 * (1295295050649600 * B ^ 12
+          + w2 * (29654190720 * B ^ 8 + w2 * (255024 * B ^ 4 + w2))))))
+        (B ^ 24 * 620448401733239439360000)
+    else
+      centre (u * w * (2585201673888497664000000 * B ^ 22 + w2 * (3077621040343449600000 * B ^ 18
+          + w2 * (388588515194880000 * B ^ 14 + w2 * (11861676288000 * B ^ 10
+          + w2 * (127512000 * B ^ 6 + w2 * (600 * B ^ 2)))))))
+        (u * (15511210043330985984000000 * B ^ 24 + w2 * (129260083694424883200000 * B ^ 20
+          + w2 * (42744736671436800000 * B ^ 16 + w2 * (2490952020480000 * B ^ 12
+          + w2 * (43609104000 * B ^ 8 + w2 * (303600 * B ^ 4 + w2)))))))
+        (B ^ 25 * 15511210043330985984000000)
+
+/-- From `S` enclosing `mainSumRS θ t 1`, the enclosure of `mainSumRS θ t ν`, all on the
+shared denominator `B`, through ONE citation of `mainSumRS_loop.raw`. The builder finds each term's
+witness `(nφ, k, u, cI)` as `mainSumTermNear` does and accumulates the exact centre and radius;
+the kernel re-checks all of it by evaluating `mainSumLoopOk.raw`. `none` when some term has no
+polynomial `cos`/`sin` certificate (`loopCentre?`; the caller then takes the step-by-step path). -/
+meta def mainSumLoopNear? (S θ πM : RNear) (tE htE : Expr) (tn td ν B : ℕ)
+    (terms : ℕ → MetaM (RNear × RNear)) : MetaM (Option RNear) := do
+  let sgn (neg : Bool) (n : ℕ) : Int := if neg then -(n : Int) else n
+  let (M, Pc, rπ, DI) := (πM.cd, πM.cn, πM.rn, B / 2)
+  unless 1 ≤ ν && 2 * DI == B && S.cd == B && S.rd == B && θ.cd == B && θ.rd == B
+      && πM.rd == M && !πM.neg do return none
+  let mut entries : Array (RNear × RNear) := #[]
+  for n in [2:ν + 1] do
+    let (L, A) ← terms n
+    unless !L.neg && L.cd == B && L.rd == B && !A.neg && A.cd == B && A.rd == B do return none
+    entries := entries.push (L, A)
+  let radDen := B * td * (2 * M)
+  let mut XP := (if S.neg then 0 else S.cn) * B
+  let mut XN := (if S.neg then S.cn else 0) * B
+  let mut (sA, sC, sCL, K) := (0, 0, 0, 0)
+  let mut wits : Array (Bool × ℕ × ℕ × ℕ) := #[]
+  for (L, A) in entries do
+    -- the phase reduction of `mainSumTermNear`
+    let num : Int := sgn θ.neg θ.cn * (td : Int) - ((tn * L.cn : ℕ) : Int)
+    let N := num.natAbs
+    let k := 2 * M * N / (td * B * Pc)
+    let u := (2 * M * N - k * Pc * td * B) / (2 * M * td)
+    let some cI := loopCentre? (k % 2 == 0) u B DI | return none
+    if k % 4 == 1 || k % 4 == 2 then XN := XN + A.cn * cI else XP := XP + A.cn * cI
+    sA := sA + A.rn
+    sC := sC + A.cn
+    sCL := sCL + A.cn * L.rn
+    K := K + A.cn * k
+    wits := wits.push (decide (num < 0), k, u, cI)
+  -- the radius numerator over `B·B·td·2M` (`mainSumRadTot`)
+  let R := (S.rn + sA) * radDen + 2 * M * (td * (θ.rn + 3)) * sC + 2 * M * tn * sCL
+    + rπ * (td * B) * K
+  -- one rounding onto `·/B`: the centre `(XP − XN)/B²` floored, the radius plus `1/B` rounded up
+  let cRi := Int.fdiv ((XP : Int) - (XN : Int)) B
+  let rR := (R + radDen + radDen - 1) / radDen
+  let (tabC, htabC) ← mainSumTable B ν entries
+  let lit := natLitShared
+  let wsE := wits.foldr (init := mkConst ``MainSumWit.nil) fun (nφ, k, u, cI) tl =>
+    mkAppN (mkConst ``MainSumWit.cons) #[toExpr nφ, lit k, lit u, lit cI, tl]
+  let proof := mkAppN (mkConst ``mainSumRS_loop.raw)
+    #[lit td, lit B, lit DI, lit M, lit Pc, lit rπ, πM.proof, tabC, htabC, θ.x, tE, lit tn,
+      toExpr θ.neg, lit θ.cn, lit θ.rn, htE, θ.proof, lit ν, toExpr S.neg, lit S.cn, lit S.rn,
+      S.proof, toExpr (decide (cRi < 0)), lit cRi.natAbs, lit rR, wsE, reflBoolTrue]
+  return some { proof, x := mkApp3 (mkConst ``mainSumRS) θ.x tE (lit ν),
+                neg := decide (cRi < 0), cn := cRi.natAbs, cd := B, rn := rR, rd := B }
+
 /-- The named `riemannSiegelThetaApproximant 2 0 t` at `t = tn/td`, through the real closed form
 `riemannSiegelThetaApproximant_two_zero_mk`, with the logs taken at `8D` since they are multiplied
 by `t/4` and `t/2`. Needs `t ≥ 1`, which every Riemann–Siegel endpoint satisfies. -/
@@ -239,9 +380,10 @@ meta def c1ExtraBits (tn td ν : ℕ) : ℕ :=
 
 /-- The named enclosure of the Riemann–Siegel approximant at the endpoint `tn/td`: the full
 `hardyZApproximantRS` when `withC₁`, else the linear-free `hardyZApproximantRS₀`, which skips the
-whole `C₁` block. -/
-meta def mkHardyZNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := true) :
-    MetaM RNear := do
+whole `C₁` block. The main sum is one `mainSumRS_loop` citation; with `step`, or when
+`mainSumLoopNear?` declines, it is the chain of `mainSumRS_step2` citations. -/
+meta def mkHardyZNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := true)
+    (step : Bool := false) : MetaM RNear := do
   let θ ← withPhase "RS: theta" (mkThetaNamedRS tE htE tn td D)
   let θE := θ.x
   let some ν := cutoffRS? tn td
@@ -270,10 +412,17 @@ meta def mkHardyZNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := tru
         let invSqrtN ← withPhase "RS: inv sqrt" (sealedConst s!"1/√{n} main sum" B
           (do recentreExactNear (← mkInvSqrtNatSealed n D) B))
         return (logN, invSqrtN)
-      -- two terms per step (one rounding and one radius check per pair), a single step for an odd
-      -- leftover; the running sum sealed every `mainSumSealEvery` steps
       let mut n := 2
       let mut steps := 0
+      -- one `mainSumRS_loop` citation for all the terms
+      unless step do
+        if let some S' ← withPhase "RS: main sum loop"
+            (mainSumLoopNear? S θB πM tE htE tn td ν B terms) then
+          S := S'
+          n := ν + 1
+      -- the step-by-step path, when asked for or when the loop declined: two terms per step (one
+      -- rounding and one radius check per pair), a single step for an odd leftover; the running
+      -- sum sealed every `mainSumSealEvery` steps
       while n ≤ ν do
         if n + 1 ≤ ν then
           let (L₁, A₁) ← terms n
@@ -423,12 +572,16 @@ meta def mkErrStrongNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := 
   ofEqNearHe (← lemmaLhs herr) herr err
 
 /-- The cached enclosure of `hardyZApproximantRS t` (or `hardyZApproximantRS₀ t` when `!withC₁`),
-stated at the canonical application and memoized per `(t, D)` in `hardyZNamedCacheRS`
-(`hardyZNamedCacheRS₀`). -/
+stated at the canonical application and memoized per `(t, D)` and main-sum path in
+`hardyZNamedCacheRS` (`hardyZNamedCacheRS₀`). The path is read here, once per endpoint, from the
+option `zeta.mainSumStepEvery`. -/
 meta def mkHardyZCachedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := true) :
-    MetaM RNear :=
-  memoCachedNearAt (if withC₁ then hardyZNamedCacheRS else hardyZNamedCacheRS₀) (tn, td, D) tE do
-    let r ← mkHardyZNamedRS tE htE tn td D withC₁
+    MetaM RNear := do
+  let k := zeta.mainSumStepEvery.get (← getOptions)
+  let step := k != 0 && tn % k == 0
+  memoCachedNearAt (if withC₁ then hardyZNamedCacheRS else hardyZNamedCacheRS₀)
+      (tn, td, D, step) tE do
+    let r ← mkHardyZNamedRS tE htE tn td D withC₁ step
     let xC := mkAppN (mkConst (if withC₁ then ``hardyZApproximantRS else ``hardyZApproximantRS₀))
       #[tE]
     ofEqNearAt xC (mkReflR r.x) r

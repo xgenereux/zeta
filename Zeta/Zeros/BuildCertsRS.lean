@@ -188,12 +188,25 @@ elab "build_certs_rs " lo:num hi:num : tactic => do
 
 open Elab Tactic in
 /-- `build_batch_rs lo hi` closes a `BatchSpec` goal from rows `[lo, hi)` of the Riemann–Siegel
-store; see `build_batch`. A failing row's working precision is raised up to `retriesRS` times. -/
+store; see `build_batch`. A failing row's working precision is raised up to `retriesRS` times.
+The main sum of every endpoint is enclosed by one `mainSumRS_loop` citation (the loop runs inside
+the kernel); `build_batch_rs_step` is the step-by-step variant. -/
 elab "build_batch_rs " lo:num hi:num : tactic => do
   let retries ← retriesRS
   let rows ← ofExcept <| parseRowsRS (← storeLines storeDirRS lo.getNat hi.getNat) lo.getNat
   let e ← buildBundleRS rows retries
   -- the assembly gets its own default budget too, as each row's certificate does
+  liftMetaFinishingTactic fun g ↦ withCurrHeartbeats (closeBatchSpec e g)
+
+open Elab Tactic in
+/-- `build_batch_rs_step lo hi`: as `build_batch_rs`, with the main sum of every endpoint enclosed
+by the chain of `mainSumRS_step2` citations instead of one `mainSumRS_loop` citation (the option
+`zeta.mainSumStepEvery` set to `1`). For comparison; `build_batch_rs` takes this path by itself
+for an endpoint the loop builder declines. -/
+elab "build_batch_rs_step " lo:num hi:num : tactic => do
+  let retries ← retriesRS
+  let rows ← ofExcept <| parseRowsRS (← storeLines storeDirRS lo.getNat hi.getNat) lo.getNat
+  let e ← withOptions (zeta.mainSumStepEvery.set · 1) (buildBundleRS rows retries)
   liftMetaFinishingTactic fun g ↦ withCurrHeartbeats (closeBatchSpec e g)
 
 end Zeta.Certificates

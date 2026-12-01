@@ -36,6 +36,7 @@ public import Zeta.Certificate.Bernoulli
 public import Zeta.Certificate.Cpow
 public import Zeta.Certificate.HardyZ
 public import Zeta.Certificate.HardyZDefs
+public import Zeta.Certificate.MainSumLoop
 public import Zeta.Certificate.Named
 public import Zeta.Certificate.NamedRS
 public import Zeta.EulerMaclaurin.Basic
@@ -104,6 +105,7 @@ public import Zeta.Summation.Complex
 public import Zeta.Theta
 public import Zeta.Zeros.BuildCerts
 public import Zeta.Zeros.BuildCertsRS
+public import Zeta.Zeros.BuildCertsRSPoints
 public import Zeta.Zeros.Certificates
 public import Zeta.Zeros.Certificates.Basic
 public import Zeta.Zeros.Certificates.Fold
@@ -112,6 +114,7 @@ public import Zeta.Zeros.CountCertificates
 public import Zeta.Zeros.HardyZ
 public import Zeta.Zeros.Interval
 public import Zeta.Zeros.IntervalRS
+public import Zeta.Zeros.PointsLoop
 public import Zeta.Zeros.RealZeros
 public import Zeta.Zeros.RiemannHypothesisUpTo
 public import Zeta.Zeros.RiemannHypothesisUpTo.Basic
