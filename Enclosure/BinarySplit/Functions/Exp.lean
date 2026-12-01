@@ -26,24 +26,23 @@ open Finset
 
 /-- `exp(u/v)`: `p = u`, `q = v·(j+1)`. -/
 def expNatP (u : ℕ) : ℕ → ℕ := fun _ => u
-def expNatQ (v : ℕ) : ℕ → ℕ := fun j => Nat.mul v (Nat.succ j)
+@[kernel_reduce] def expNatQ (v : ℕ) : ℕ → ℕ := fun j => v * (j + 1)
 
 /-- Reciprocal enclosure for `exp (-x)` (`x ≥ 0`) via `exp(-x) = 1/exp(x)`: from a positive inner
 enclosure `hpos` of `exp x`, re-round the reciprocal to the dyadic `p'/Q'`. -/
 theorem exp_neg_recip_bound (Q D0 Q' D p p' : ℕ) (x : ℝ) (hx : 0 ≤ x)
-    (hp : Nat.ble 1 p) (hQ : Nat.ble 1 Q) (hQ' : Nat.ble 1 Q')
-    (hD : Nat.ble 1 D) (hD0 : Nat.ble 1 D0) (hQp : Q.ble p)
-    (hr1 : (p'.mul p).ble (Q'.mul Q)) (hr2 : (Q'.mul Q).blt ((p'.succ).mul p))
-    (hcomb : (D.mul (Q'.add D0)).ble (D0.mul Q'))
+    (hp : 1 ≤ p) (hQ : 1 ≤ Q) (hQ' : 1 ≤ Q')
+    (hD : 1 ≤ D) (hD0 : 1 ≤ D0) (hQp : Q ≤ p)
+    (hr1 : p' * p ≤ Q' * Q) (hr2 : Q' * Q < (p' + 1) * p)
+    (hcomb : D * (Q' + D0) ≤ D0 * Q')
     (hpos : Real.IsNear (Real.exp x) false p Q 1 D0) :
     Real.IsNear (Real.exp (-x)) false p' Q' 1 D := by
   rw [Real.IsNear, sfrac_false_div, Nat.cast_one] at hpos ⊢
-  simp only [Nat.blt_eq, Nat.ble_eq, Nat.add_eq, Nat.mul_eq] at hQp hr1 hr2 hcomb
-  have hpR : (0 : ℝ) < p := pos_real_of_ble hp
-  have hQR : (0 : ℝ) < Q := pos_real_of_ble hQ
-  have hQ'R : (0 : ℝ) < Q' := pos_real_of_ble hQ'
-  have hDR : (0 : ℝ) < D := pos_real_of_ble hD
-  have hD0R : (0 : ℝ) < D0 := pos_real_of_ble hD0
+  have hpR : (0 : ℝ) < p := Nat.cast_pos.mpr hp
+  have hQR : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ
+  have hQ'R : (0 : ℝ) < Q' := Nat.cast_pos.mpr hQ'
+  have hDR : (0 : ℝ) < D := Nat.cast_pos.mpr hD
+  have hD0R : (0 : ℝ) < D0 := Nat.cast_pos.mpr hD0
   set a : ℝ := Real.exp x with ha
   have ha1 : 1 ≤ a := by rw [ha]; exact Real.one_le_exp hx
   have ha0 : 0 < a := by linarith
@@ -80,11 +79,11 @@ theorem exp_neg_recip_bound (Q D0 Q' D p p' : ℕ) (x : ℝ) (hx : 0 ≤ x)
 
 /-- Enclosure for `exp` of a negative fraction `-u/v` (`v ≥ 1`): the fraction wrapper of
 `exp_neg_recip_bound` with `x = u/v`. -/
-theorem exp_neg_bound (u v Q D0 Q' D p p' : ℕ)
-    (hp : Nat.ble 1 p) (hQ : Nat.ble 1 Q) (hQ' : Nat.ble 1 Q')
-    (hD : Nat.ble 1 D) (hD0 : Nat.ble 1 D0) (hQp : Q.ble p)
-    (hr1 : (p'.mul p).ble (Q'.mul Q)) (hr2 : (Q'.mul Q).blt ((p'.succ).mul p))
-    (hcomb : (D.mul (Q'.add D0)).ble (D0.mul Q'))
+@[kernel_reduce] theorem exp_neg_bound (u v Q D0 Q' D p p' : ℕ)
+    (hp : 1 ≤ p) (hQ : 1 ≤ Q) (hQ' : 1 ≤ Q')
+    (hD : 1 ≤ D) (hD0 : 1 ≤ D0) (hQp : Q ≤ p)
+    (hr1 : p' * p ≤ Q' * Q) (hr2 : Q' * Q < (p' + 1) * p)
+    (hcomb : D * (Q' + D0) ≤ D0 * Q')
     (hpos : Real.IsNear (Real.exp ((u : ℝ) / v)) false p Q 1 D0) :
     Real.IsNear (Real.exp ((-(u : ℝ)) / v)) false p' Q' 1 D := by
   rw [neg_div]
@@ -129,20 +128,17 @@ theorem exp_value (u v N T Q P : ℕ) (hv : v ≠ 0) (hN : 1 ≤ N)
 open Real in
 /-- Enclosure for `exp(u/v)` via binary splitting. The certificate is a `binarySplit` returning
 `(T, Qd, P)` with Taylor-sum value `(Qd+T)/Qd`, rounded to the dyadic `p/Q`. -/
-theorem exp_dyadic_bound (u v N Nm Qd D T P Q p : ℕ)
-    (hu : u.blt ((N.succ).mul v)) (hQd : Nat.ble 1 Qd) (hD : Nat.ble 1 D) (hv : Nat.ble 1 v)
-    (hN : Nat.ble 1 N) (hNm : (Nm.succ).beq N)
+@[kernel_reduce] theorem exp_dyadic_bound (u v N Nm Qd D T P Q p : ℕ)
+    (hu : u < (N + 1) * v) (hQd : 1 ≤ Qd) (hD : 1 ≤ D) (hv : 1 ≤ v)
+    (hN : 1 ≤ N) (hNm : Nm + 1 = N)
     (hsplit : binarySplit (expNatP u) (expNatQ v) 0 Nm = (T, Qd, P))
     -- the tail factor `v^N·N!` is expressed as `v·N·Qd`, where `Qd = v^(N-1)·(N-1)!` is the
     -- split's own denominator.
-    (htail : (((u.pow N).mul (N.succ)).mul v).mul (Nat.mul 2 D) |>.ble
-      (((v.mul N).mul Qd).mul (((N.succ).mul v).sub u)))
-    (hr1 : (p.mul Qd).ble ((Qd.add T).mul Q)) (hr2 : ((Qd.add T).mul Q).blt ((p.succ).mul Qd))
-    (hQ : (Nat.mul 2 D).ble Q) :
+    (htail : u ^ N * (N + 1) * v * (2 * D) ≤ v * N * Qd * ((N + 1) * v - u))
+    (hr1 : p * Qd ≤ (Qd + T) * Q) (hr2 : (Qd + T) * Q < (p + 1) * Qd)
+    (hQ : 2 * D ≤ Q) :
     Real.IsNear (Real.exp ((u : ℝ) / v)) false p Q 1 D := by
-  have hNm' : Nm = N - 1 := by
-    have h : Nm + 1 = N := Nat.eq_of_beq_eq_true hNm
-    lia
+  have hNm' : Nm = N - 1 := by lia
   subst hNm'
   -- `Qd = v^(N-1)·(N-1)!` from the split's product component, hence `v·N·Qd = v^N·N!`
   have hQdeq : Qd = v ^ (N - 1) * (N - 1).factorial := by
@@ -150,23 +146,20 @@ theorem exp_dyadic_bound (u v N Nm Qd D T P Q p : ℕ)
     rw [hsplit] at h
     have hQdraw : Qd = ∏ j ∈ Finset.Ico 0 (N - 1), expNatQ v j := h
     rw [hQdraw, ← Finset.range_eq_Ico]
-    simp only [expNatQ, Nat.mul_eq, Finset.prod_mul_distrib, Finset.prod_const,
-      Finset.card_range]
+    simp only [expNatQ, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
     rw [Finset.prod_range_add_one_eq_factorial]
   have hbridge : v * N * Qd = v ^ N * N.factorial := by
     rw [hQdeq]
-    obtain ⟨m, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by have := Nat.le_of_ble_eq_true hN; lia⟩
+    obtain ⟨m, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by lia⟩
     simp only [Nat.add_sub_cancel]
     rw [pow_succ, Nat.factorial_succ]; ring
   rw [Real.IsNear, sfrac_false_div, Nat.cast_one]
-  simp only [Nat.blt_eq, Nat.ble_eq, Nat.add_eq, Nat.mul_eq, Nat.pow_eq,
-    Nat.sub_eq] at hu htail hr1 hr2 hQ
   rw [hbridge] at htail
-  have hDN : 0 < D := pos_of_ble hD
-  have hqs' : (0 : ℝ) < Qd := pos_real_of_ble hQd
-  have hDr : (0 : ℝ) < D := pos_real_of_ble hD
-  have hvr : (0 : ℝ) < v := pos_real_of_ble hv
-  have hvne : v ≠ 0 := (pos_of_ble hv).ne'
+  have hDN : 0 < D := hD
+  have hqs' : (0 : ℝ) < Qd := Nat.cast_pos.mpr hQd
+  have hDr : (0 : ℝ) < D := Nat.cast_pos.mpr hD
+  have hvr : (0 : ℝ) < v := Nat.cast_pos.mpr hv
+  have hvne : v ≠ 0 := Nat.ne_of_gt hv
   have hvR : (v : ℝ) ≠ 0 := ne_of_gt hvr
   have hQ0 : 0 < Q := by lia
   have hQr : (0 : ℝ) < Q := by exact_mod_cast hQ0
@@ -175,7 +168,7 @@ theorem exp_dyadic_bound (u v N Nm Qd D T P Q p : ℕ)
   -- value link: the dyadic-free fraction (Qd+T)/Qd is the exp Taylor partial sum
   have hsum : ∑ k ∈ Finset.range N, ((u : ℝ) / v) ^ k / (k.factorial : ℝ)
       = ((Qd + T : ℕ) : ℝ) / (Qd : ℝ) := by
-    have hq := exp_value u v N T Qd P hvne (Nat.le_of_ble_eq_true hN) hsplit.symm
+    have hq := exp_value u v N T Qd P hvne hN hsplit.symm
     have hr := congrArg (fun r : ℚ ↦ (r : ℝ)) hq
     push_cast at hr ⊢
     rw [← hr]
@@ -187,7 +180,7 @@ theorem exp_dyadic_bound (u v N Nm Qd D T P Q p : ℕ)
       ≤ 1 / (2 * D) := by
     have hpos : (0 : ℝ) < (N : ℝ) + 1 - (u : ℝ) / v := by linarith
     have hsubpos : 0 < (N + 1) * v - u := by
-      have h := hu; simp only [Nat.succ_eq_add_one] at h; lia
+      lia
     have hfacne : (N.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_pos N).ne'
     have hvpowne : (v : ℝ) ^ N ≠ 0 := pow_ne_zero N hvR
     have hc1 : ((N : ℝ) + 1 - (u : ℝ) / v) = (((N + 1) * v - u : ℕ) : ℝ) / v := by
@@ -206,7 +199,7 @@ theorem exp_dyadic_bound (u v N Nm Qd D T P Q p : ℕ)
     hqs' hDr hQr hQ
 
 /-- Recast `exp (↑u/↑1)` as `exp ↑u` for the integer path (`↑u/↑1` is not defeq to `↑u`). -/
-theorem exp_int_of_rat (u : ℕ) (neg : Bool) (cn cd rn rd : ℕ)
+@[kernel_reduce] theorem exp_int_of_rat (u : ℕ) (neg : Bool) (cn cd rn rd : ℕ)
     (h : Real.IsNear (Real.exp ((u : ℝ) / ((1 : ℕ) : ℝ))) neg cn cd rn rd) :
     Real.IsNear (Real.exp ((u : ℕ) : ℝ)) neg cn cd rn rd := by
   rwa [Nat.cast_one, div_one] at h

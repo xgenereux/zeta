@@ -48,71 +48,38 @@ theorem cos_poly_sum (u v : ℕ) (hv : v ≠ 0) :
 
 /-- The eight numeral conditions of `cos_poly_bound` as a single `Bool`, with the two polynomial
 sums bound once by `let`. -/
-def cosPolyOk (u v Q D cn : ℕ) : Bool :=
-  let N : ℕ := Nat.add (Nat.add (Nat.add (Nat.add
-    (Nat.mul 3201186852864000 (Nat.mul (Nat.pow u 2) (Nat.pow v 16)))
-    (Nat.mul 8892185702400 (Nat.mul (Nat.pow u 6) (Nat.pow v 12))))
-    (Nat.mul 1764322560 (Nat.mul (Nat.pow u 10) (Nat.pow v 8))))
-    (Nat.mul 73440 (Nat.mul (Nat.pow u 14) (Nat.pow v 4))))
-    (Nat.pow u 18)
-  let P : ℕ := Nat.add (Nat.add (Nat.add (Nat.add
-    (Nat.mul 6402373705728000 (Nat.pow v 18))
-    (Nat.mul 266765571072000 (Nat.mul (Nat.pow u 4) (Nat.pow v 14))))
-    (Nat.mul 158789030400 (Nat.mul (Nat.pow u 8) (Nat.pow v 10))))
-    (Nat.mul 13366080 (Nat.mul (Nat.pow u 12) (Nat.pow v 6))))
-    (Nat.mul 306 (Nat.mul (Nat.pow u 16) (Nat.pow v 2)))
-  Nat.ble 1 v && Nat.ble 1 D && Nat.blt u (Nat.mul 21 v) &&
-    Nat.ble (Nat.mul 2 (Nat.pow u 2)) (Nat.mul 441 (Nat.pow v 2)) &&
-    Nat.ble (Nat.mul (Nat.mul 2 (Nat.pow u 20)) (Nat.mul 2 D))
-      (Nat.mul (Nat.pow v 20) 2432902008176640000) &&
-    Nat.ble (Nat.add (Nat.mul cn (Nat.mul (Nat.pow v 18) 6402373705728000)) (Nat.mul N Q))
-      (Nat.mul P Q) &&
-    Nat.blt (Nat.mul P Q)
-      (Nat.add (Nat.mul (Nat.succ cn) (Nat.mul (Nat.pow v 18) 6402373705728000)) (Nat.mul N Q)) &&
-    Nat.ble (Nat.mul 2 D) Q
+@[kernel_reduce] def cosPolyOk (u v Q D cn : ℕ) : Bool :=
+  let N : ℕ := 3201186852864000 * (u ^ 2 * v ^ 16) + 8892185702400 * (u ^ 6 * v ^ 12)
+    + 1764322560 * (u ^ 10 * v ^ 8) + 73440 * (u ^ 14 * v ^ 4) + u ^ 18
+  let P : ℕ := 6402373705728000 * v ^ 18 + 266765571072000 * (u ^ 4 * v ^ 14)
+    + 158789030400 * (u ^ 8 * v ^ 10) + 13366080 * (u ^ 12 * v ^ 6) + 306 * (u ^ 16 * v ^ 2)
+  1 ≤ v && 1 ≤ D && u < 21 * v && 2 * u ^ 2 ≤ 441 * v ^ 2 &&
+    2 * u ^ 20 * (2 * D) ≤ v ^ 20 * 2432902008176640000 &&
+    cn * (v ^ 18 * 6402373705728000) + N * Q ≤ P * Q &&
+    P * Q < (cn + 1) * (v ^ 18 * 6402373705728000) + N * Q &&
+    2 * D ≤ Q
 
 /-- `cos (u/v)` to `1/D`, from the degree-18 Taylor polynomial with literal coefficients, for a
 nonnegative centre. The conditions are plain `Nat` comparisons: `hu`/`hu2` bound the argument for
 the remainder estimate, `htail` bounds the remainder by `1/(2D)` through `20!`, and `hr1`/`hr2`
 make `cn/Q` the floor of the polynomial value. -/
 theorem cos_poly_bound (u v Q D cn : ℕ)
-    (hv : Nat.ble 1 v = true) (hD : Nat.ble 1 D = true)
-    (hu : Nat.blt u (Nat.mul 21 v) = true)
-    (hu2 : Nat.ble (Nat.mul 2 (Nat.pow u 2)) (Nat.mul 441 (Nat.pow v 2)) = true)
-    (htail : Nat.ble (Nat.mul (Nat.mul 2 (Nat.pow u 20)) (Nat.mul 2 D))
-      (Nat.mul (Nat.pow v 20) 2432902008176640000) = true)
-    (hr1 : Nat.ble
-      (Nat.add (Nat.mul cn (Nat.mul (Nat.pow v 18) 6402373705728000))
-        (Nat.mul (Nat.add (Nat.add (Nat.add (Nat.add
-          (Nat.mul 3201186852864000 (Nat.mul (Nat.pow u 2) (Nat.pow v 16)))
-          (Nat.mul 8892185702400 (Nat.mul (Nat.pow u 6) (Nat.pow v 12))))
-          (Nat.mul 1764322560 (Nat.mul (Nat.pow u 10) (Nat.pow v 8))))
-          (Nat.mul 73440 (Nat.mul (Nat.pow u 14) (Nat.pow v 4))))
-          (Nat.pow u 18)) Q))
-      (Nat.mul (Nat.add (Nat.add (Nat.add (Nat.add
-        (Nat.mul 6402373705728000 (Nat.pow v 18))
-        (Nat.mul 266765571072000 (Nat.mul (Nat.pow u 4) (Nat.pow v 14))))
-        (Nat.mul 158789030400 (Nat.mul (Nat.pow u 8) (Nat.pow v 10))))
-        (Nat.mul 13366080 (Nat.mul (Nat.pow u 12) (Nat.pow v 6))))
-        (Nat.mul 306 (Nat.mul (Nat.pow u 16) (Nat.pow v 2)))) Q) = true)
-    (hr2 : Nat.blt
-      (Nat.mul (Nat.add (Nat.add (Nat.add (Nat.add
-        (Nat.mul 6402373705728000 (Nat.pow v 18))
-        (Nat.mul 266765571072000 (Nat.mul (Nat.pow u 4) (Nat.pow v 14))))
-        (Nat.mul 158789030400 (Nat.mul (Nat.pow u 8) (Nat.pow v 10))))
-        (Nat.mul 13366080 (Nat.mul (Nat.pow u 12) (Nat.pow v 6))))
-        (Nat.mul 306 (Nat.mul (Nat.pow u 16) (Nat.pow v 2)))) Q)
-      (Nat.add (Nat.mul (Nat.succ cn) (Nat.mul (Nat.pow v 18) 6402373705728000))
-        (Nat.mul (Nat.add (Nat.add (Nat.add (Nat.add
-          (Nat.mul 3201186852864000 (Nat.mul (Nat.pow u 2) (Nat.pow v 16)))
-          (Nat.mul 8892185702400 (Nat.mul (Nat.pow u 6) (Nat.pow v 12))))
-          (Nat.mul 1764322560 (Nat.mul (Nat.pow u 10) (Nat.pow v 8))))
-          (Nat.mul 73440 (Nat.mul (Nat.pow u 14) (Nat.pow v 4))))
-          (Nat.pow u 18)) Q)) = true)
-    (hQ : Nat.ble (Nat.mul 2 D) Q = true) :
+    (hv : 1 ≤ v) (hD : 1 ≤ D) (hu : u < 21 * v) (hu2 : 2 * u ^ 2 ≤ 441 * v ^ 2)
+    (htail : 2 * u ^ 20 * (2 * D) ≤ v ^ 20 * 2432902008176640000)
+    (hr1 : cn * (v ^ 18 * 6402373705728000)
+        + (3201186852864000 * (u ^ 2 * v ^ 16) + 8892185702400 * (u ^ 6 * v ^ 12)
+          + 1764322560 * (u ^ 10 * v ^ 8) + 73440 * (u ^ 14 * v ^ 4) + u ^ 18) * Q
+      ≤ (6402373705728000 * v ^ 18 + 266765571072000 * (u ^ 4 * v ^ 14)
+          + 158789030400 * (u ^ 8 * v ^ 10) + 13366080 * (u ^ 12 * v ^ 6)
+          + 306 * (u ^ 16 * v ^ 2)) * Q)
+    (hr2 : (6402373705728000 * v ^ 18 + 266765571072000 * (u ^ 4 * v ^ 14)
+          + 158789030400 * (u ^ 8 * v ^ 10) + 13366080 * (u ^ 12 * v ^ 6)
+          + 306 * (u ^ 16 * v ^ 2)) * Q
+      < (cn + 1) * (v ^ 18 * 6402373705728000)
+        + (3201186852864000 * (u ^ 2 * v ^ 16) + 8892185702400 * (u ^ 6 * v ^ 12)
+          + 1764322560 * (u ^ 10 * v ^ 8) + 73440 * (u ^ 14 * v ^ 4) + u ^ 18) * Q)
+    (hQ : 2 * D ≤ Q) :
     Real.IsNear (Real.cos ((u : ℝ) / v)) false cn Q 1 D := by
-  simp only [Nat.blt_eq, Nat.ble_eq, Nat.add_eq, Nat.mul_eq, Nat.pow_eq, Nat.succ_eq_add_one]
-    at hu hu2 hv hD htail hr1 hr2 hQ
   have hvN : 0 < v := hv
   have hDN : 0 < D := hD
   have hvne : v ≠ 0 := hvN.ne'
@@ -168,9 +135,9 @@ theorem cos_poly_bound (u v Q D cn : ℕ)
     (by linarith) hDenr hDr hQr hQ
 
 /-- `cos_poly_bound` from the packed condition `cosPolyOk`, checked by one reflection proof. -/
-theorem cos_poly_bound_packed (u v Q D cn : ℕ) (h : cosPolyOk u v Q D cn = true) :
+@[kernel_reduce] theorem cos_poly_bound_packed (u v Q D cn : ℕ) (h : cosPolyOk u v Q D cn = true) :
     Real.IsNear (Real.cos ((u : ℝ) / v)) false cn Q 1 D := by
-  simp only [cosPolyOk, Bool.and_eq_true] at h
+  simp only [cosPolyOk, Bool.and_eq_true, decide_eq_true_eq] at h
   exact cos_poly_bound u v Q D cn h.1.1.1.1.1.1.1 h.1.1.1.1.1.1.2 h.1.1.1.1.1.2 h.1.1.1.1.2
     h.1.1.1.2 h.1.1.2 h.1.2 h.2
 

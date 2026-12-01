@@ -54,7 +54,7 @@ theorem cosEven_fold_term (u v i : ℕ) (hv : v ≠ 0) :
     ∏ k ∈ Finset.Ico 0 (i + 1), ((cosEvenP u k : ℚ) / (cosEvenQ v k))
       = (u : ℚ) ^ (4 * (i + 1)) / ((v : ℚ) ^ (4 * (i + 1)) * (4 * (i + 1)).factorial) := by
   rw [← Finset.range_eq_Ico]
-  simp only [cosEvenP, cosEvenQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+  simp only [cosEvenP, cosEvenQ]
   rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_range]
   have hden : (∏ k ∈ Finset.range (i + 1),
       ((v ^ 4 * ((4 * k + 1) * (4 * k + 2) * (4 * k + 3) * (4 * k + 4)) : ℕ) : ℚ))
@@ -78,7 +78,7 @@ theorem cosEven_value (u v M T Q P : ℕ) (hv : v ≠ 0) (hM : 1 ≤ M)
     (((Q + T : ℕ) : ℚ) / Q)
       = ∑ j ∈ Finset.range M, (u : ℚ) ^ (4 * j) / ((v : ℚ) ^ (4 * j) * (4 * j).factorial) := by
   have hqne : ∀ i, cosEvenQ v i ≠ 0 := by
-    intro i; simp only [cosEvenQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+    intro i; simp only [cosEvenQ]
     exact Nat.mul_ne_zero (pow_ne_zero 4 hv) (by positivity)
   obtain ⟨hQ0, hspec⟩ := binarySplit_range_spec hqne h
   rw [Finset.sum_congr rfl (fun i _ ↦ cosEven_fold_term u v i hv)] at hspec
@@ -95,7 +95,7 @@ theorem cosOdd_fold_term (u v i : ℕ) (hv : v ≠ 0) :
     ∏ k ∈ Finset.Ico 0 (i + 1), ((cosOddP u k : ℚ) / (cosOddQ v k))
       = 2 * (u : ℚ) ^ (4 * (i + 1)) / ((v : ℚ) ^ (4 * (i + 1)) * (4 * (i + 1) + 2).factorial) := by
   rw [← Finset.range_eq_Ico]
-  simp only [cosOddP, cosOddQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+  simp only [cosOddP, cosOddQ]
   rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_range]
   have hden : (∏ k ∈ Finset.range (i + 1),
       ((v ^ 4 * ((4 * k + 3) * (4 * k + 4) * (4 * k + 5) * (4 * k + 6)) : ℕ) : ℚ))
@@ -123,7 +123,7 @@ theorem cosOdd_value (u v M T Q P : ℕ) (hv : v ≠ 0) (hM : 1 ≤ M)
       = ∑ j ∈ Finset.range M,
           (u : ℚ) ^ (4 * j + 2) / ((v : ℚ) ^ (4 * j + 2) * (4 * j + 2).factorial) := by
   have hqne : ∀ i, cosOddQ v i ≠ 0 := by
-    intro i; simp only [cosOddQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+    intro i; simp only [cosOddQ]
     exact Nat.mul_ne_zero (pow_ne_zero 4 hv) (by positivity)
   obtain ⟨hQ0, hspec⟩ := binarySplit_range_spec hqne h
   rw [Finset.sum_congr rfl (fun i _ ↦ cosOdd_fold_term u v i hv)] at hspec
@@ -148,32 +148,24 @@ theorem cosOdd_value (u v M T Q P : ℕ) (hv : v ≠ 0) (hM : 1 ≤ M)
 /-- Enclosure for `cos(u/v)` via binary splitting. `cos = E − O`; even value
 `(Qe+Te)/Qe`, odd value `u²(Qo+To)/(2v²·Qo)`; signed centre `±cn/Q`. -/
 theorem cos_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn : ℕ)
-    (hu : u.blt (((Nat.mul 2 (Nat.mul 2 M)).succ).mul v))
-    (hu2 : (Nat.mul 2 (u.pow 2)).ble ((((Nat.mul 2 (Nat.mul 2 M)).succ).pow 2).mul (v.pow 2)))
-    (hQe : Nat.ble 1 Qe) (hQo : Nat.ble 1 Qo) (hD : Nat.ble 1 D) (hv : Nat.ble 1 v) (hM :
-          Nat.ble 1 M)
-    (hMm : (Mm.succ).beq M)
-    (heven : binarySplit (cosEvenP u) (cosEvenQ v) (nat_lit 0) Mm = (Te, Qe, Pe))
-    (hodd : binarySplit (cosOddP u) (cosOddQ v) (nat_lit 0) Mm = (To, Qo, Po))
+    (hu : u < (2 * (2 * M) + 1) * v)
+    (hu2 : 2 * u ^ 2 ≤ (2 * (2 * M) + 1) ^ 2 * v ^ 2)
+    (hQe : 1 ≤ Qe) (hQo : 1 ≤ Qo) (hD : 1 ≤ D) (hv : 1 ≤ v) (hM : 1 ≤ M)
+    (hMm : Mm + 1 = M)
+    (heven : binarySplit (cosEvenP u) (cosEvenQ v) 0 Mm = (Te, Qe, Pe))
+    (hodd : binarySplit (cosOddP u) (cosOddQ v) 0 Mm = (To, Qo, Po))
     -- the tail factor `v^(4M)·(4M)!` is expressed as `Qe · cosEvenQ v Mm`, where `Qe` is the even
     -- split's denominator `v^(4Mm)·(4Mm)!`.
-    (htail : ((Nat.mul 2 (u.pow (Nat.mul 2 (Nat.mul 2 M)))).mul (Nat.mul 2 D)).ble
-      (Qe.mul (cosEvenQ v Mm)))
-    (hr1 : (((numPos neg cn).mul (Qe.mul ((Nat.mul 2 (v.pow 2)).mul Qo))).add
-        ((((u.pow 2).mul (Qo.add To)).mul Qe).mul Q)).ble
-      ((((Qe.add Te).mul ((Nat.mul 2 (v.pow 2)).mul Qo)).mul Q).add
-        ((numNeg neg cn).mul (Qe.mul ((Nat.mul 2 (v.pow 2)).mul Qo)))) = true)
-    (hr2 : ((((Qe.add Te).mul ((Nat.mul 2 (v.pow 2)).mul Qo)).mul Q).add
-        ((numNeg neg cn).mul (Qe.mul ((Nat.mul 2 (v.pow 2)).mul Qo)))).blt
-      ((((numPos neg cn).succ).mul (Qe.mul ((Nat.mul 2 (v.pow 2)).mul Qo))).add
-        ((((u.pow 2).mul (Qo.add To)).mul Qe).mul Q)) = true)
-    (hQ : (Nat.mul 2 D).ble Q) :
+    (htail : 2 * u ^ (2 * (2 * M)) * (2 * D) ≤ Qe * cosEvenQ v Mm)
+    (hr1 : numPos neg cn * (Qe * (2 * v ^ 2 * Qo)) + u ^ 2 * (Qo + To) * Qe * Q
+      ≤ (Qe + Te) * (2 * v ^ 2 * Qo) * Q + numNeg neg cn * (Qe * (2 * v ^ 2 * Qo)))
+    (hr2 : (Qe + Te) * (2 * v ^ 2 * Qo) * Q + numNeg neg cn * (Qe * (2 * v ^ 2 * Qo))
+      < (numPos neg cn + 1) * (Qe * (2 * v ^ 2 * Qo)) + u ^ 2 * (Qo + To) * Qe * Q)
+    (hQ : 2 * D ≤ Q) :
     Real.IsNear (Real.cos ((u : ℝ) / v)) neg cn Q 1 D := by
-  have hMm' : Mm = M - 1 := by
-    have h : Mm + 1 = M := Nat.eq_of_beq_eq_true hMm
-    lia
+  have hMm' : Mm = M - 1 := by lia
   subst hMm'
-  have hMpos : 1 ≤ M := Nat.le_of_ble_eq_true hM
+  have hMpos : 1 ≤ M := hM
   -- `Qe · cosEvenQ v (M-1) = v^(4M)·(4M)!`: the even split's denominator times its next leaf is the
   -- full product `∏_{k<M} cosEvenQ v k`, whose closed form is `v^(4M)·(4M)!`
   -- (`prod_cosEven_denom`).
@@ -182,11 +174,11 @@ theorem cos_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn
       have h := (binarySplit_PQ (p := cosEvenP u) (q := cosEvenQ v) (m := 0) (n := M - 1)).2
       rw [heven, ← Finset.range_eq_Ico] at h; exact h
     rw [hQeprod, ← Finset.prod_range_succ, show M - 1 + 1 = M from by lia]
-    simp only [cosEvenQ, Nat.pow_eq, Nat.mul_eq, Nat.add_eq]
+    simp only [cosEvenQ]
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, ← pow_mul,
       prod_cosEven_denom, show 4 * M = 2 * (2 * M) from by ring]
-  have hvN : 0 < v := pos_of_ble hv
-  have hQoN : 0 < Qo := pos_of_ble hQo
+  have hvN : 0 < v := hv
+  have hQoN : 0 < Qo := hQo
   have hvne : v ≠ 0 := hvN.ne'
   have hvalE := cosEven_value u v M Te Qe Pe hvne hMpos heven.symm
   have hvalO := cosOdd_value u v M To Qo Po hvne hMpos hodd.symm
@@ -200,9 +192,8 @@ theorem cos_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn
     have e2 : 2 * (2 * j + 1) = 4 * j + 2 := by ring
     rw [e1, e2, s1, s2, div_pow, div_pow]
     ring
-  simp only [Nat.blt_eq, Nat.ble_eq, Nat.mul_eq, Nat.pow_eq] at hu hu2 htail
-  have hDr : (0 : ℝ) < D := pos_real_of_ble hD
-  have hvr : (0 : ℝ) < v := pos_real_of_ble hv
+  have hDr : (0 : ℝ) < D := Nat.cast_pos.mpr hD
+  have hvr : (0 : ℝ) < v := Nat.cast_pos.mpr hv
   have hvalR : (((Qe + Te : ℕ) : ℝ) / (Qe : ℝ)
         - ((u ^ 2 * (Qo + To) : ℕ) : ℝ) / ((2 * v ^ 2 * Qo : ℕ) : ℝ))
       = ∑ i ∈ Finset.range (2 * M), (-1) ^ i * ((u : ℝ) / v) ^ (2 * i) / (2 * i).factorial := by
@@ -214,7 +205,7 @@ theorem cos_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn
     rw [div_lt_iff₀ hvr]; exact_mod_cast hu
   have hcos := cos_sub_sum_le ((u : ℝ) / v) (2 * M) hxnn hxlt
   rw [← hvalR] at hcos
-  refine isNear_of_sub_two_frac _ neg cn Q D _ _ _ _ (pos_of_ble hQe)
+  refine isNear_of_sub_two_frac _ neg cn Q D _ _ _ _ hQe
     (Nat.mul_pos (Nat.mul_pos (by norm_num) (pow_pos hvN 2)) hQoN) hD hQ hr1 hr2 (hcos.trans ?_)
   have hA2 : ((u : ℝ) / v) ^ (2 * (2 * M)) / (2 * (2 * M)).factorial * 2 ≤ 1 / (2 * D) := by
     rw [div_pow, div_div, div_mul_eq_mul_div,
@@ -236,45 +227,37 @@ theorem cos_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn
 /-! ### Sign-specialized rounding conditions (see `sin_dyadic_bound_f`) -/
 
 /-- `cos_dyadic_bound` with the centre sign `false` (nonnegative value) baked in. -/
-theorem cos_dyadic_bound_f
-    (v : ℕ) (hv : Nat.ble 1 v) (Q D : ℕ) (hD : Nat.ble 1 D) (hQ : (Nat.mul 2 D).ble Q) (M : ℕ)
-    (hM : Nat.ble 1 M) (Mm : ℕ) (hMm : (Mm.succ).beq M) (Qe : ℕ) (hQe : Nat.ble 1 Qe) (Qo : ℕ)
-    (hQo : Nat.ble 1 Qo) (Te Pe To Po u : ℕ) (hu : u.blt (((Nat.mul 2 (Nat.mul 2 M)).succ).mul v))
-    (hu2 : (Nat.mul 2 (u.pow 2)).ble ((((Nat.mul 2 (Nat.mul 2 M)).succ).pow 2).mul (v.pow 2)))
-    (htail : ((Nat.mul 2 (u.pow (Nat.mul 2 (Nat.mul 2 M)))).mul (Nat.mul 2 D)).ble
-      (Qe.mul (cosEvenQ v Mm)))
+@[kernel_reduce] theorem cos_dyadic_bound_f
+    (v : ℕ) (hv : 1 ≤ v) (Q D : ℕ) (hD : 1 ≤ D) (hQ : 2 * D ≤ Q) (M : ℕ)
+    (hM : 1 ≤ M) (Mm : ℕ) (hMm : Mm + 1 = M) (Qe : ℕ) (hQe : 1 ≤ Qe) (Qo : ℕ)
+    (hQo : 1 ≤ Qo) (Te Pe To Po u : ℕ) (hu : u < (2 * (2 * M) + 1) * v)
+    (hu2 : 2 * u ^ 2 ≤ (2 * (2 * M) + 1) ^ 2 * v ^ 2)
+    (htail : 2 * u ^ (2 * (2 * M)) * (2 * D) ≤ Qe * cosEvenQ v Mm)
     (cn : ℕ)
-    (hr1 : ((cn.mul (Qe.mul ((Nat.mul 2 (v.pow 2)).mul Qo))).add
-        ((((u.pow 2).mul (Qo.add To)).mul Qe).mul Q)).ble
-      (((Qe.add Te).mul ((Nat.mul 2 (v.pow 2)).mul Qo)).mul Q) = true)
-    (hr2 : ((((Qe.add Te).mul ((Nat.mul 2 (v.pow 2)).mul Qo)).mul Q)).blt
-      (((cn.succ).mul (Qe.mul ((Nat.mul 2 (v.pow 2)).mul Qo))).add
-        ((((u.pow 2).mul (Qo.add To)).mul Qe).mul Q)) = true)
-    (heven : binarySplit (cosEvenP u) (cosEvenQ v) (nat_lit 0) Mm = (Te, Qe, Pe))
-    (hodd : binarySplit (cosOddP u) (cosOddQ v) (nat_lit 0) Mm = (To, Qo, Po)) :
+    (hr1 : cn * (Qe * (2 * v ^ 2 * Qo)) + u ^ 2 * (Qo + To) * Qe * Q
+      ≤ (Qe + Te) * (2 * v ^ 2 * Qo) * Q)
+    (hr2 : (Qe + Te) * (2 * v ^ 2 * Qo) * Q
+      < (cn + 1) * (Qe * (2 * v ^ 2 * Qo)) + u ^ 2 * (Qo + To) * Qe * Q)
+    (heven : binarySplit (cosEvenP u) (cosEvenQ v) 0 Mm = (Te, Qe, Pe))
+    (hodd : binarySplit (cosOddP u) (cosOddQ v) 0 Mm = (To, Qo, Po)) :
     Real.IsNear (Real.cos ((u : ℝ) / v)) false cn Q 1 D :=
   cos_dyadic_bound u v M Mm Q D Te Qe Pe To Qo Po false cn hu hu2 hQe hQo hD hv hM hMm
     heven hodd htail (roundLo_false hr1) (roundHi_false hr2) hQ
 
 /-- `cos_dyadic_bound` with the centre sign `true` (negative value) baked in. -/
-theorem cos_dyadic_bound_t (u v M Mm Q D Te Qe Pe To Qo Po cn : ℕ)
-    (hu : u.blt (((Nat.mul 2 (Nat.mul 2 M)).succ).mul v))
-    (hu2 : (Nat.mul 2 (u.pow 2)).ble ((((Nat.mul 2 (Nat.mul 2 M)).succ).pow 2).mul (v.pow 2)))
-    (hQe : Nat.ble 1 Qe) (hQo : Nat.ble 1 Qo) (hD : Nat.ble 1 D) (hv : Nat.ble 1 v) (hM :
-          Nat.ble 1 M)
-    (hMm : (Mm.succ).beq M)
-    (heven : binarySplit (cosEvenP u) (cosEvenQ v) (nat_lit 0) Mm = (Te, Qe, Pe))
-    (hodd : binarySplit (cosOddP u) (cosOddQ v) (nat_lit 0) Mm = (To, Qo, Po))
-    (htail : ((Nat.mul 2 (u.pow (Nat.mul 2 (Nat.mul 2 M)))).mul (Nat.mul 2 D)).ble
-      (Qe.mul (cosEvenQ v Mm)))
-    (hr1 : ((((u.pow 2).mul (Qo.add To)).mul Qe).mul Q).ble
-      ((((Qe.add Te).mul ((Nat.mul 2 (v.pow 2)).mul Qo)).mul Q).add
-        (cn.mul (Qe.mul ((Nat.mul 2 (v.pow 2)).mul Qo)))) = true)
-    (hr2 : ((((Qe.add Te).mul ((Nat.mul 2 (v.pow 2)).mul Qo)).mul Q).add
-        (cn.mul (Qe.mul ((Nat.mul 2 (v.pow 2)).mul Qo)))).blt
-      ((Qe.mul ((Nat.mul 2 (v.pow 2)).mul Qo)).add
-        ((((u.pow 2).mul (Qo.add To)).mul Qe).mul Q)) = true)
-    (hQ : (Nat.mul 2 D).ble Q) :
+@[kernel_reduce] theorem cos_dyadic_bound_t (u v M Mm Q D Te Qe Pe To Qo Po cn : ℕ)
+    (hu : u < (2 * (2 * M) + 1) * v)
+    (hu2 : 2 * u ^ 2 ≤ (2 * (2 * M) + 1) ^ 2 * v ^ 2)
+    (hQe : 1 ≤ Qe) (hQo : 1 ≤ Qo) (hD : 1 ≤ D) (hv : 1 ≤ v) (hM : 1 ≤ M)
+    (hMm : Mm + 1 = M)
+    (heven : binarySplit (cosEvenP u) (cosEvenQ v) 0 Mm = (Te, Qe, Pe))
+    (hodd : binarySplit (cosOddP u) (cosOddQ v) 0 Mm = (To, Qo, Po))
+    (htail : 2 * u ^ (2 * (2 * M)) * (2 * D) ≤ Qe * cosEvenQ v Mm)
+    (hr1 : u ^ 2 * (Qo + To) * Qe * Q
+      ≤ (Qe + Te) * (2 * v ^ 2 * Qo) * Q + cn * (Qe * (2 * v ^ 2 * Qo)))
+    (hr2 : (Qe + Te) * (2 * v ^ 2 * Qo) * Q + cn * (Qe * (2 * v ^ 2 * Qo))
+      < Qe * (2 * v ^ 2 * Qo) + u ^ 2 * (Qo + To) * Qe * Q)
+    (hQ : 2 * D ≤ Q) :
     Real.IsNear (Real.cos ((u : ℝ) / v)) true cn Q 1 D :=
   cos_dyadic_bound u v M Mm Q D Te Qe Pe To Qo Po true cn hu hu2 hQe hQo hD hv hM hMm
     heven hodd htail (roundLo_true hr1) (roundHi_true hr2) hQ

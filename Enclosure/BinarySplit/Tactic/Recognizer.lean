@@ -69,7 +69,7 @@ meta def checkNatExponent (β e : Expr) : MetaM Unit := do
 `pf : a = sfrac neg u v`, where `n` is the value of the exponent expression `b` and
 `neg' = neg && n odd`. -/
 meta def mkPowEqPf (a b pf : Expr) (neg neg' : Bool) (u v n : ℕ) : Expr :=
-  mkAppN (mkConst ``sfrac_pow_eq)
+  mkAppN (mkConst ``sfrac_pow_eq.raw)
     #[a, toExpr neg, toExpr neg', natLitShared u, natLitShared v, b, natLitShared (u ^ n),
       natLitShared (v ^ n),
       pf, reflBoolTrue, reflBoolTrue, reflBoolTrue]
@@ -91,9 +91,9 @@ meta partial def recognizeInt (e : Expr) : MetaM (Bool × ℕ × Expr) := do
     return (neg', u ^ n, mkPowEqPf a b pf neg neg' u 1 n)
   | _ =>
     let k ← evalRealAsNat e
-    let pf := if k == 0 then mkConst ``sfrac_zero_eq
-              else if k == 1 then mkConst ``sfrac_one_eq
-              else mkApp (mkConst ``sfrac_natCast) (natLitShared k)
+    let pf := if k == 0 then mkConst ``sfrac_zero_eq.raw
+              else if k == 1 then mkConst ``sfrac_one_eq.raw
+              else mkApp (mkConst ``sfrac_natCast.raw) (natLitShared k)
     return (false, k, pf)
 
 /-- Recognise a `ℚ`-valued expression `q̂` as `(neg, num, den, pf : ((q̂ : ℚ) : ℝ) = sfrac neg num
@@ -125,10 +125,10 @@ meta partial def recognizeRatCastQ (q : Expr) : MetaM (Bool × ℕ × ℕ × Exp
         | Nat.cast _ _ mE => evalNat mE
         | _ => throwError "recognizeRatCastQ: expected `↑mn`, got {mb}"
       if mn ≤ mp then
-        return (false, mp - mn, Q, mkAppN (mkConst ``sfrac_ratCast_intSub_nonneg)
+        return (false, mp - mn, Q, mkAppN (mkConst ``sfrac_ratCast_intSub_nonneg.raw)
           #[natLitShared mp, natLitShared mn, natLitShared Q, reflBoolTrue])
       else
-        return (true, mn - mp, Q, mkAppN (mkConst ``sfrac_ratCast_intSub_neg)
+        return (true, mn - mp, Q, mkAppN (mkConst ``sfrac_ratCast_intSub_neg.raw)
           #[natLitShared mp, natLitShared mn, natLitShared Q, reflBoolTrue])
     | _ => throwError "recognizeRatCastQ: unsupported ℚ numerator {num}"
   | _ =>
@@ -157,7 +157,7 @@ meta partial def recognizeRat (e : Expr) : MetaM (Bool × ℕ × ℕ × Expr) :=
   | HDiv.hDiv _ _ _ _ na nb =>
     let (aneg, an, apf) ← recognizeInt na
     let (bneg, bn, bpf) ← recognizeInt nb
-    let pf := mkAppN (mkConst ``sfrac_div_eq)
+    let pf := mkAppN (mkConst ``sfrac_div_eq.raw)
       #[na, nb, natLitShared an, natLitShared bn, toExpr aneg, toExpr bneg, apf, bpf]
     return (aneg != bneg, an, bn, pf)
   | OfScientific.ofScientific _ _ mE sE eE =>
@@ -167,8 +167,8 @@ meta partial def recognizeRat (e : Expr) : MetaM (Bool × ℕ × ℕ × Expr) :=
     let ee ← evalNat eE
     let v := 10 ^ ee
     return (false, m, v,
-      mkAppN (mkConst ``sfrac_ofScientific_eq) #[natLitShared m, natLitShared ee, natLitShared v,
-            reflBoolTrue])
+      mkAppN (mkConst ``sfrac_ofScientific_eq.raw)
+        #[natLitShared m, natLitShared ee, natLitShared v, reflBoolTrue])
   | _ =>
     let (neg, k, pf) ← recognizeInt e
     return (neg, k, 1, pf)

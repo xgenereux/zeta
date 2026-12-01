@@ -96,7 +96,7 @@ meta def buildCertRS (r : RowRS) (D : Nat) (withC₁ : Bool) (lo : Nat × Nat) :
   -- build `I` from the same endpoint/`≤` terms the sites carry, so the `fstVal`/`sndVal` renames
   -- below match `I` syntactically (matches `buildIntervalRS r`, which is deterministic)
   let I := mkAppN (mkConst ``mkZIRS) #[leftE, rightE, hle]
-  let leFst := mkAppN (mkConst ``BSN.thirtyTwoPi_le_dec)
+  let leFst := mkAppN (mkConst ``BSN.thirtyTwoPi_le_dec.raw)
     #[leftE, mkNatLit r.lm, mkNatLit (10 ^ r.ldp), sfracEq r.lm r.ldp, reflBoolTrue,
       reflBoolTrue]
   let (fstV, sndV, fstEq, sndEq, bound, mk) := if withC₁ then

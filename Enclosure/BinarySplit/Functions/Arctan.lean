@@ -95,21 +95,20 @@ An argument `u/v ≥ 1` is recast onto the in-range reciprocal by `arctan(u/v) =
 (for `u > v`), with the diagonal `arctan(u/u) = π/4` exact. -/
 
 /-- `arctan(u/v) = π/2 − arctan(v/u)` for positive `u`, `v`. -/
-theorem arctan_recip (u v : ℕ) (hu : Nat.ble 1 u = true) (hv : Nat.ble 1 v = true) :
-    Real.arctan ((u : ℝ) / v)
-        = sfrac false (nat_lit 1) (nat_lit 2) * Real.pi - Real.arctan ((v : ℝ) / u) := by
-  have huR : (0 : ℝ) < u := pos_real_of_ble hu
-  have hvR : (0 : ℝ) < v := pos_real_of_ble hv
+@[kernel_reduce] theorem arctan_recip (u v : ℕ) (hu : 1 ≤ u) (hv : 1 ≤ v) :
+    Real.arctan ((u : ℝ) / v) = sfrac false 1 2 * Real.pi - Real.arctan ((v : ℝ) / u) := by
+  have huR : (0 : ℝ) < u := Nat.cast_pos.mpr hu
+  have hvR : (0 : ℝ) < v := Nat.cast_pos.mpr hv
   have hinv : (u : ℝ) / v = ((v : ℝ) / u)⁻¹ := (inv_div _ _).symm
   rw [hinv, Real.arctan_inv_of_pos (div_pos hvR huR), sfrac_false_div]
   push_cast
   ring
 
 /-- `arctan(u/u) = π/4`: the exact diagonal. -/
-theorem arctan_diag (u v : ℕ) (hu : Nat.ble 1 u = true) (huv : Nat.beq u v = true) :
-    Real.arctan ((u : ℝ) / v) = sfrac false (nat_lit 1) (nat_lit 4) * Real.pi := by
-  obtain rfl := Nat.eq_of_beq_eq_true huv
-  have huR : (0 : ℝ) < u := pos_real_of_ble hu
+@[kernel_reduce] theorem arctan_diag (u v : ℕ) (hu : 1 ≤ u) (huv : u = v) :
+    Real.arctan ((u : ℝ) / v) = sfrac false 1 4 * Real.pi := by
+  obtain rfl := huv
+  have huR : (0 : ℝ) < u := Nat.cast_pos.mpr hu
   rw [div_self huR.ne', Real.arctan_one, sfrac_false_div]
   push_cast
   ring
@@ -121,7 +120,7 @@ theorem arctanEven_fold_term (u v i : ℕ) (hv : v ≠ 0) :
     ∏ k ∈ Finset.Ico 0 (i + 1), ((arctanEvenP u k : ℚ) / (arctanEvenQ v k))
       = (u : ℚ) ^ (4 * (i + 1)) / ((v : ℚ) ^ (4 * (i + 1)) * ((4 * (i + 1) + 1 : ℕ) : ℚ)) := by
   rw [← Finset.range_eq_Ico]
-  simp only [arctanEvenP, arctanEvenQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+  simp only [arctanEvenP, arctanEvenQ]
   rw [Finset.prod_div_distrib]
   have hnum : (∏ k ∈ Finset.range (i + 1), ((u ^ 4 * (4 * k + 1) : ℕ) : ℚ))
       = (u : ℚ) ^ (4 * (i + 1)) * ∏ k ∈ Finset.range (i + 1), ((4 * k + 1 : ℕ) : ℚ) := by
@@ -147,7 +146,7 @@ theorem arctanEven_value (u v M T Q P : ℕ) (hv : v ≠ 0) (hM : 1 ≤ M)
       = ∑ j ∈ Finset.range M,
           (u : ℚ) ^ (4 * j + 1) / ((v : ℚ) ^ (4 * j + 1) * ((4 * j + 1 : ℕ) : ℚ)) := by
   have hqne : ∀ i, arctanEvenQ v i ≠ 0 := by
-    intro i; simp only [arctanEvenQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+    intro i; simp only [arctanEvenQ]
     exact Nat.mul_ne_zero (pow_ne_zero 4 hv) (by positivity)
   obtain ⟨hQ0, hspec⟩ := binarySplit_range_spec hqne h
   rw [Finset.sum_congr rfl (fun i _ ↦ arctanEven_fold_term u v i hv)] at hspec
@@ -172,7 +171,7 @@ theorem arctanOdd_fold_term (u v i : ℕ) (hv : v ≠ 0) :
     ∏ k ∈ Finset.Ico 0 (i + 1), ((arctanOddP u k : ℚ) / (arctanOddQ v k))
       = 3 * (u : ℚ) ^ (4 * (i + 1)) / ((v : ℚ) ^ (4 * (i + 1)) * ((4 * (i + 1) + 3 : ℕ) : ℚ)) := by
   rw [← Finset.range_eq_Ico]
-  simp only [arctanOddP, arctanOddQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+  simp only [arctanOddP, arctanOddQ]
   rw [Finset.prod_div_distrib]
   have hnum : (∏ k ∈ Finset.range (i + 1), ((u ^ 4 * (4 * k + 3) : ℕ) : ℚ))
       = (u : ℚ) ^ (4 * (i + 1)) * ∏ k ∈ Finset.range (i + 1), ((4 * k + 3 : ℕ) : ℚ) := by
@@ -202,7 +201,7 @@ theorem arctanOdd_value (u v M T Q P : ℕ) (hv : v ≠ 0) (hM : 1 ≤ M)
       = ∑ j ∈ Finset.range M,
           (u : ℚ) ^ (4 * j + 3) / ((v : ℚ) ^ (4 * j + 3) * ((4 * j + 3 : ℕ) : ℚ)) := by
   have hqne : ∀ i, arctanOddQ v i ≠ 0 := by
-    intro i; simp only [arctanOddQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+    intro i; simp only [arctanOddQ]
     exact Nat.mul_ne_zero (pow_ne_zero 4 hv) (by positivity)
   obtain ⟨hQ0, hspec⟩ := binarySplit_range_spec hqne h
   rw [Finset.sum_congr rfl (fun i _ ↦ arctanOdd_fold_term u v i hv)] at hspec
@@ -227,31 +226,24 @@ theorem arctanOdd_value (u v M T Q P : ℕ) (hv : v ≠ 0) (hM : 1 ≤ M)
 /-- Enclosure for `arctan(u/v)` (`u < v`) via binary splitting. `arctan = E − O`; even value
 `u(Qe+Te)/(v·Qe)`, odd `u³(Qo+To)/(3v³·Qo)`; signed centre `±cn/Q`; alternating-series tail. -/
 theorem arctan_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn : ℕ)
-    (huv : u.blt v) (hQe : Nat.ble 1 Qe) (hQo : Nat.ble 1 Qo) (hD : Nat.ble 1 D) (hv : Nat.ble 1 v)
-    (hM : Nat.ble 1 M) (hMm : (Mm.succ).beq M)
+    (huv : u < v) (hQe : 1 ≤ Qe) (hQo : 1 ≤ Qo) (hD : 1 ≤ D) (hv : 1 ≤ v)
+    (hM : 1 ≤ M) (hMm : Mm + 1 = M)
     (heven : binarySplit (arctanEvenP u) (arctanEvenQ v) 0 Mm = (Te, Qe, Pe))
     (hodd : binarySplit (arctanOddP u) (arctanOddQ v) 0 Mm = (To, Qo, Po))
-    (htail : ((u.pow ((Nat.mul 4 M).succ)).mul (Nat.mul 2 D)).ble
-      ((v.pow ((Nat.mul 4 M).succ)).mul ((Nat.mul 4 M).succ)))
-    (hr1 : (((numPos neg cn).mul ((v.mul Qe).mul ((Nat.mul 3 (v.pow 3)).mul Qo))).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)).ble
-      ((((u.mul (Qe.add Te)).mul ((Nat.mul 3 (v.pow 3)).mul Qo)).mul Q).add
-        ((numNeg neg cn).mul ((v.mul Qe).mul ((Nat.mul 3 (v.pow 3)).mul Qo)))) = true)
-    (hr2 : ((((u.mul (Qe.add Te)).mul ((Nat.mul 3 (v.pow 3)).mul Qo)).mul Q).add
-        ((numNeg neg cn).mul ((v.mul Qe).mul ((Nat.mul 3 (v.pow 3)).mul Qo)))).blt
-      ((((numPos neg cn).succ).mul ((v.mul Qe).mul ((Nat.mul 3 (v.pow 3)).mul Qo))).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)) = true)
-    (hQ : (Nat.mul 2 D).ble Q) :
+    (htail : u ^ (4 * M + 1) * (2 * D) ≤ v ^ (4 * M + 1) * (4 * M + 1))
+    (hr1 : numPos neg cn * (v * Qe * (3 * v ^ 3 * Qo)) + u ^ 3 * (Qo + To) * (v * Qe) * Q
+      ≤ u * (Qe + Te) * (3 * v ^ 3 * Qo) * Q + numNeg neg cn * (v * Qe * (3 * v ^ 3 * Qo)))
+    (hr2 : u * (Qe + Te) * (3 * v ^ 3 * Qo) * Q + numNeg neg cn * (v * Qe * (3 * v ^ 3 * Qo))
+      < (numPos neg cn + 1) * (v * Qe * (3 * v ^ 3 * Qo)) + u ^ 3 * (Qo + To) * (v * Qe) * Q)
+    (hQ : 2 * D ≤ Q) :
     Real.IsNear (Real.arctan ((u : ℝ) / v)) neg cn Q 1 D := by
-  have hMm' : Mm = M - 1 := by
-    have h : Mm + 1 = M := Nat.eq_of_beq_eq_true hMm
-    lia
+  have hMm' : Mm = M - 1 := by lia
   subst hMm'
-  have hvN : 0 < v := pos_of_ble hv
-  have hQeN : 0 < Qe := pos_of_ble hQe
-  have hQoN : 0 < Qo := pos_of_ble hQo
+  have hvN : 0 < v := hv
+  have hQeN : 0 < Qe := hQe
+  have hQoN : 0 < Qo := hQo
   have hvne : v ≠ 0 := hvN.ne'
-  have hMpos : 1 ≤ M := Nat.le_of_ble_eq_true hM
+  have hMpos : 1 ≤ M := hM
   have hvalE := arctanEven_value u v M Te Qe Pe hvne hMpos heven.symm
   have hvalO := arctanOdd_value u v M To Qo Po hvne hMpos hodd.symm
   have hcombine : (u : ℚ) * (Qe + Te) / (v * Qe) - (u : ℚ) ^ 3 * (Qo + To) / (3 * v ^ 3 * Qo)
@@ -270,8 +262,7 @@ theorem arctan_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) 
     rw [d1, d2]
     field_simp
     ring
-  simp only [Nat.blt_eq, Nat.ble_eq, Nat.mul_eq, Nat.pow_eq] at huv htail
-  have hvr : (0 : ℝ) < v := pos_real_of_ble hv
+  have hvr : (0 : ℝ) < v := Nat.cast_pos.mpr hv
   have hvalR : (((u * (Qe + Te) : ℕ) : ℝ) / ((v * Qe : ℕ) : ℝ)
         - ((u ^ 3 * (Qo + To) : ℕ) : ℝ) / ((3 * v ^ 3 * Qo : ℕ) : ℝ))
       = ∑ i ∈ Finset.range (2 * M), (-1) ^ i * ((u : ℝ) / v) ^ (2 * i + 1) / (2 * (i : ℝ) + 1) := by
@@ -285,7 +276,7 @@ theorem arctan_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) 
   refine isNear_of_sub_two_frac _ neg cn Q D _ _ _ _ (Nat.mul_pos hvN hQeN)
     (Nat.mul_pos (Nat.mul_pos (by norm_num) (pow_pos hvN 3)) hQoN) hD hQ hr1 hr2 (harem.trans ?_)
   rw [div_pow, div_div,
-    div_le_div_iff₀ (by positivity) (mul_pos two_pos (pos_real_of_ble hD)), one_mul]
+    div_le_div_iff₀ (by positivity) (mul_pos two_pos (Nat.cast_pos.mpr hD)), one_mul]
   have e : (4 * (M : ℝ) + 1) = ((4 * M + 1 : ℕ) : ℝ) := by push_cast; ring
   rw [e]
   exact_mod_cast htail
@@ -293,40 +284,33 @@ theorem arctan_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) 
 /-! ### Sign-specialized rounding conditions (see `sin_dyadic_bound_f`) -/
 
 /-- `arctan_dyadic_bound` with the centre sign `false` (nonnegative value) baked in. -/
-theorem arctan_dyadic_bound_f (u v M Mm Q D Te Qe Pe To Qo Po cn : ℕ)
-    (huv : u.blt v) (hQe : Nat.ble 1 Qe) (hQo : Nat.ble 1 Qo) (hD : Nat.ble 1 D) (hv : Nat.ble 1 v)
-    (hM : Nat.ble 1 M) (hMm : (Mm.succ).beq M)
+@[kernel_reduce] theorem arctan_dyadic_bound_f (u v M Mm Q D Te Qe Pe To Qo Po cn : ℕ)
+    (huv : u < v) (hQe : 1 ≤ Qe) (hQo : 1 ≤ Qo) (hD : 1 ≤ D) (hv : 1 ≤ v)
+    (hM : 1 ≤ M) (hMm : Mm + 1 = M)
     (heven : binarySplit (arctanEvenP u) (arctanEvenQ v) 0 Mm = (Te, Qe, Pe))
     (hodd : binarySplit (arctanOddP u) (arctanOddQ v) 0 Mm = (To, Qo, Po))
-    (htail : ((u.pow ((Nat.mul 4 M).succ)).mul (Nat.mul 2 D)).ble
-      ((v.pow ((Nat.mul 4 M).succ)).mul ((Nat.mul 4 M).succ)))
-    (hr1 : ((cn.mul ((v.mul Qe).mul ((Nat.mul 3 (v.pow 3)).mul Qo))).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)).ble
-      (((u.mul (Qe.add Te)).mul ((Nat.mul 3 (v.pow 3)).mul Qo)).mul Q) = true)
-    (hr2 : ((((u.mul (Qe.add Te)).mul ((Nat.mul 3 (v.pow 3)).mul Qo)).mul Q)).blt
-      (((cn.succ).mul ((v.mul Qe).mul ((Nat.mul 3 (v.pow 3)).mul Qo))).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)) = true)
-    (hQ : (Nat.mul 2 D).ble Q) :
+    (htail : u ^ (4 * M + 1) * (2 * D) ≤ v ^ (4 * M + 1) * (4 * M + 1))
+    (hr1 : cn * (v * Qe * (3 * v ^ 3 * Qo)) + u ^ 3 * (Qo + To) * (v * Qe) * Q
+      ≤ u * (Qe + Te) * (3 * v ^ 3 * Qo) * Q)
+    (hr2 : u * (Qe + Te) * (3 * v ^ 3 * Qo) * Q
+      < (cn + 1) * (v * Qe * (3 * v ^ 3 * Qo)) + u ^ 3 * (Qo + To) * (v * Qe) * Q)
+    (hQ : 2 * D ≤ Q) :
     Real.IsNear (Real.arctan ((u : ℝ) / v)) false cn Q 1 D :=
   arctan_dyadic_bound u v M Mm Q D Te Qe Pe To Qo Po false cn huv hQe hQo hD hv hM hMm
     heven hodd htail (roundLo_false hr1) (roundHi_false hr2) hQ
 
 /-- `arctan_dyadic_bound` with the centre sign `true` (negative value) baked in. -/
-theorem arctan_dyadic_bound_t (u v M Mm Q D Te Qe Pe To Qo Po cn : ℕ)
-    (huv : u.blt v) (hQe : Nat.ble 1 Qe) (hQo : Nat.ble 1 Qo) (hD : Nat.ble 1 D) (hv : Nat.ble 1 v)
-    (hM : Nat.ble 1 M) (hMm : (Mm.succ).beq M)
+@[kernel_reduce] theorem arctan_dyadic_bound_t (u v M Mm Q D Te Qe Pe To Qo Po cn : ℕ)
+    (huv : u < v) (hQe : 1 ≤ Qe) (hQo : 1 ≤ Qo) (hD : 1 ≤ D) (hv : 1 ≤ v)
+    (hM : 1 ≤ M) (hMm : Mm + 1 = M)
     (heven : binarySplit (arctanEvenP u) (arctanEvenQ v) 0 Mm = (Te, Qe, Pe))
     (hodd : binarySplit (arctanOddP u) (arctanOddQ v) 0 Mm = (To, Qo, Po))
-    (htail : ((u.pow ((Nat.mul 4 M).succ)).mul (Nat.mul 2 D)).ble
-      ((v.pow ((Nat.mul 4 M).succ)).mul ((Nat.mul 4 M).succ)))
-    (hr1 : ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q).ble
-      ((((u.mul (Qe.add Te)).mul ((Nat.mul 3 (v.pow 3)).mul Qo)).mul Q).add
-        (cn.mul ((v.mul Qe).mul ((Nat.mul 3 (v.pow 3)).mul Qo)))) = true)
-    (hr2 : ((((u.mul (Qe.add Te)).mul ((Nat.mul 3 (v.pow 3)).mul Qo)).mul Q).add
-        (cn.mul ((v.mul Qe).mul ((Nat.mul 3 (v.pow 3)).mul Qo)))).blt
-      (((v.mul Qe).mul ((Nat.mul 3 (v.pow 3)).mul Qo)).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)) = true)
-    (hQ : (Nat.mul 2 D).ble Q) :
+    (htail : u ^ (4 * M + 1) * (2 * D) ≤ v ^ (4 * M + 1) * (4 * M + 1))
+    (hr1 : u ^ 3 * (Qo + To) * (v * Qe) * Q
+      ≤ u * (Qe + Te) * (3 * v ^ 3 * Qo) * Q + cn * (v * Qe * (3 * v ^ 3 * Qo)))
+    (hr2 : u * (Qe + Te) * (3 * v ^ 3 * Qo) * Q + cn * (v * Qe * (3 * v ^ 3 * Qo))
+      < v * Qe * (3 * v ^ 3 * Qo) + u ^ 3 * (Qo + To) * (v * Qe) * Q)
+    (hQ : 2 * D ≤ Q) :
     Real.IsNear (Real.arctan ((u : ℝ) / v)) true cn Q 1 D :=
   arctan_dyadic_bound u v M Mm Q D Te Qe Pe To Qo Po true cn huv hQe hQo hD hv hM hMm
     heven hodd htail (roundLo_true hr1) (roundHi_true hr2) hQ

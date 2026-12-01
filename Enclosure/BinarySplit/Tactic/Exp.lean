@@ -47,11 +47,11 @@ meta def mkExpPos (u v D : ℕ) : MetaM (Expr × ℕ × ℕ) := do
   let Q := dyadicDenom D
   let N := expTermCount u v D
   let pE := mkApp (mkConst ``expNatP) (natLitShared u)
-  let qE := mkApp (mkConst ``expNatQ) (natLitShared v)
+  let qE := mkApp (mkConst ``expNatQ.raw) (natLitShared v)
   let ((T, Qd, P), hsplit) ← proveBS (fun i => pure (expNatP u i)) (fun i => pure (expNatQ v i))
     pE qE (natLitShared 0) (natLitShared (N - 1)) 0 (N - 1)
   let p := (Qd + T) * Q / Qd
-  let app := mkAppN (mkConst ``exp_dyadic_bound)
+  let app := mkAppN (mkConst ``exp_dyadic_bound.raw)
     #[natLitShared u, natLitShared v, natLitShared N, natLitShared (N - 1), natLitShared Qd,
       natLitShared D,
       natLitShared T, natLitShared P,
@@ -72,7 +72,7 @@ meta def mkExpCert (u v D kind : ℕ) : MetaM (Expr × Bool × ℕ × ℕ × ℕ
     let Q' := dyadicDenom D
     let (pos, p, Q) ← mkExpPos u v D0
     let p' := Q' * Q / p
-    let cert := mkAppN (mkConst ``exp_neg_bound)
+    let cert := mkAppN (mkConst ``exp_neg_bound.raw)
       #[natLitShared u, natLitShared v, natLitShared Q, natLitShared D0, natLitShared Q',
         natLitShared D, natLitShared p,
         natLitShared p', reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue,
@@ -82,7 +82,7 @@ meta def mkExpCert (u v D kind : ℕ) : MetaM (Expr × Bool × ℕ × ℕ × ℕ
     -- integer path: `mkExpPos` with `v = 1`, recast `↑u/↑1 → ↑u` by `exp_int_of_rat`. Fields
     -- `(false, p, Q, 1, D)`.
     let (pos, p, Q) ← mkExpPos u 1 D
-    let cert := mkAppN (mkConst ``exp_int_of_rat)
+    let cert := mkAppN (mkConst ``exp_int_of_rat.raw)
       #[natLitShared u, toExpr false, natLitShared p, natLitShared Q, natLitShared 1,
         natLitShared D, pos]
     return (cert, false, p, Q, 1, D)

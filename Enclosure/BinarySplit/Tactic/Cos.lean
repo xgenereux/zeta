@@ -48,7 +48,7 @@ meta def mkCosPosPoly (u v D : ℕ) : MetaM (Option (Expr × Bool × ℕ × ℕ)
   unless cn * Den + N * Q ≤ P * Q do return none
   unless P * Q < (cn + 1) * Den + N * Q do return none
   let lit := natLitShared
-  return some (mkAppN (mkConst ``cos_poly_bound_packed)
+  return some (mkAppN (mkConst ``cos_poly_bound_packed.raw)
     #[lit u, lit v, lit Q, lit D, lit cn, reflBoolTrue], false, cn, Q)
 
 open Lean Elab Term Meta in
@@ -57,9 +57,9 @@ open Lean Elab Term Meta in
 meta def mkCosPos (u v D : ℕ) : MetaM (Expr × Bool × ℕ × ℕ) := do
   if let some r ← mkCosPosPoly u v D then return r
   let M := cosTermCount u v D
-  mkEvenOddCertCore ``cosEvenP ``cosEvenQ ``cosOddP ``cosOddQ
+  mkEvenOddCertCore ``cosEvenP.raw ``cosEvenQ.raw ``cosOddP.raw ``cosOddQ.raw
     (cosEvenP u) (cosEvenQ v) (cosOddP u) (cosOddQ v) u v M D
     (fun (Te, Qe, To, Qo) => (Qe + Te, Qe, u ^ 2 * (Qo + To), 2 * v ^ 2 * Qo))
-    ``cos_dyadic_bound_f ``cos_dyadic_bound_t 8
+    ``cos_dyadic_bound_f.raw ``cos_dyadic_bound_t.raw 8
 
 end BSN

@@ -42,7 +42,7 @@ theorem artanh_fold_term (u v i : ℕ) (hv : v ≠ 0) :
     ∏ j ∈ Finset.Ico 0 (i + 1), ((artanhP u j : ℚ) / (artanhQ v j))
       = ((u : ℚ) / v) ^ (2 * (i + 1)) / ((2 * (i + 1) + 1 : ℕ) : ℚ) := by
   rw [← Finset.range_eq_Ico]
-  simp only [artanhP, artanhQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+  simp only [artanhP, artanhQ]
   rw [Finset.prod_div_distrib]
   have hnum : (∏ k ∈ Finset.range (i + 1), ((u ^ 2 * (2 * k + 1) : ℕ) : ℚ))
       = (u : ℚ) ^ (2 * (i + 1)) * ∏ k ∈ Finset.range (i + 1), ((2 * k + 1 : ℕ) : ℚ) := by
@@ -68,7 +68,7 @@ theorem artanh_value (u v N T Q P : ℕ) (hv : v ≠ 0) (hN : 1 ≤ N)
     ((u : ℚ) * (Q + T) / (v * Q))
       = ∑ i ∈ Finset.range N, ((u : ℚ) / v) ^ (2 * i + 1) / ((2 * i + 1 : ℕ) : ℚ) := by
   have hqne : ∀ i, artanhQ v i ≠ 0 := by
-    intro i; simp only [artanhQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+    intro i; simp only [artanhQ]
     exact Nat.mul_ne_zero (pow_ne_zero 2 hv) (by lia)
   obtain ⟨hQ0, hspec⟩ := binarySplit_range_spec hqne h
   rw [Finset.sum_congr rfl (fun i _ ↦ artanh_fold_term u v i hv)] at hspec
@@ -89,27 +89,22 @@ theorem artanh_value (u v N T Q P : ℕ) (hv : v ≠ 0) (hN : 1 ≤ N)
 
 /-- Enclosure for `log(S/Dd)` via binary splitting, numerator `S = v+u`, denominator `Dd = v−u`.
 The artanh value `u·(Qd+T)/(v·Qd)` is doubled (`log = 2·artanh`) and rounded to `p/Qdy`. -/
-theorem log_dyadic_bound (u v N Nm Qd Qdy D T P p S Dd : ℕ)
-    (huv : u.blt v) (hg : (Nat.mul 2 (u.pow 2)).ble (v.pow 2)) (hQd : Nat.ble 1 Qd)
-    (hD : Nat.ble 1 D) (hv : Nat.ble 1 v) (hN : Nat.ble 1 N) (hNm : (Nm.succ).beq N)
-    (hS : S.beq (v.add u)) (hDd : Dd.beq (v.sub u))
+@[kernel_reduce] theorem log_dyadic_bound (u v N Nm Qd Qdy D T P p S Dd : ℕ)
+    (huv : u < v) (hg : 2 * u ^ 2 ≤ v ^ 2) (hQd : 1 ≤ Qd)
+    (hD : 1 ≤ D) (hv : 1 ≤ v) (hN : 1 ≤ N) (hNm : Nm + 1 = N)
+    (hS : S = v + u) (hDd : Dd = v - u)
     (hsplit : binarySplit (artanhP u) (artanhQ v) 0 Nm = (T, Qd, P))
-    (htail : ((Nat.mul 4 (u.pow ((Nat.mul 2 N).succ))).mul (Nat.mul 2 D)).ble
-      (v.pow ((Nat.mul 2 N).succ)))
-    (hr1 : (p.mul (v.mul Qd)).ble ((Nat.mul 2 (u.mul (Qd.add T))).mul Qdy))
-    (hr2 : ((Nat.mul 2 (u.mul (Qd.add T))).mul Qdy).blt ((p.succ).mul (v.mul Qd)))
-    (hQ : (Nat.mul 2 D).ble Qdy) :
+    (htail : 4 * u ^ (2 * N + 1) * (2 * D) ≤ v ^ (2 * N + 1))
+    (hr1 : p * (v * Qd) ≤ 2 * (u * (Qd + T)) * Qdy)
+    (hr2 : 2 * (u * (Qd + T)) * Qdy < (p + 1) * (v * Qd))
+    (hQ : 2 * D ≤ Qdy) :
     Real.IsNear (Real.log ((S : ℝ) / (Dd : ℝ))) false p Qdy 1 D := by
-  have hNm' : Nm = N - 1 := by
-    have h : Nm + 1 = N := Nat.eq_of_beq_eq_true hNm
-    lia
+  have hNm' : Nm = N - 1 := by lia
   subst hNm'
-  obtain rfl : S = v + u := Nat.eq_of_beq_eq_true hS
-  obtain rfl : Dd = v - u := Nat.eq_of_beq_eq_true hDd
+  obtain rfl : S = v + u := hS
+  obtain rfl : Dd = v - u := hDd
   rw [Real.IsNear, sfrac_false_div, Nat.cast_one]
-  have hDr : (0 : ℝ) < D := pos_real_of_ble hD
-  simp only [Nat.blt_eq, Nat.ble_eq, Nat.add_eq, Nat.mul_eq,
-    Nat.pow_eq] at huv hg hQd hD hv hN htail hr1 hr2 hQ
+  have hDr : (0 : ℝ) < D := Nat.cast_pos.mpr hD
   have hQdy0 : 0 < Qdy := by lia
   have hQdyr : (0 : ℝ) < Qdy := by exact_mod_cast hQdy0
   have hvne : v ≠ 0 := by lia
@@ -183,43 +178,35 @@ theorem isNear_log_arg (P : ℝ) (pn pd cn cd rn rd : ℕ) (neg : Bool) (hP : P 
 
 /-- `log` of a positive enclosure `x ∈ [lo, hi]` with rational endpoints `L1/K1 = lo`,
 `L2/K2 = hi`, from certified `log` enclosures at the endpoints. -/
-theorem isNear_log_image {x : ℝ} {n1 n2 nR : Bool}
+@[kernel_reduce] theorem isNear_log_image {x : ℝ} {n1 n2 nR : Bool}
     {cn cd ρn ρd L1 K1 L2 K2 c1 d1 r1 e1 c2 d2 r2 e2 cnR cdR rnR rdR : ℕ}
     (hx : Real.IsNear x false cn cd ρn ρd)
-    (hcd : Nat.ble 1 cd) (hρd : Nat.ble 1 ρd) (hK1 : Nat.ble 1 K1) (hK2 : Nat.ble 1 K2)
-    (hL1 : Nat.ble 1 L1)
-    (hpos : Nat.blt (ρn.mul cd) (cn.mul ρd))
-    (hE1 : Nat.beq (L1.mul (cd.mul ρd)) (((cn.mul ρd).sub (ρn.mul cd)).mul K1))
-    (hE2 : Nat.beq (L2.mul (cd.mul ρd)) (((cn.mul ρd).add (ρn.mul cd)).mul K2))
+    (hcd : 1 ≤ cd) (hρd : 1 ≤ ρd) (hK1 : 1 ≤ K1) (hK2 : 1 ≤ K2)
+    (hL1 : 1 ≤ L1)
+    (hpos : ρn * cd < cn * ρd)
+    (hE1 : L1 * (cd * ρd) = (cn * ρd - ρn * cd) * K1)
+    (hE2 : L2 * (cd * ρd) = (cn * ρd + ρn * cd) * K2)
     (h1 : Real.IsNear (Real.log (sfrac false L1 K1)) n1 c1 d1 r1 e1)
     (h2 : Real.IsNear (Real.log (sfrac false L2 K2)) n2 c2 d2 r2 e2)
-    (hd1 : Nat.ble 1 d1) (he1 : Nat.ble 1 e1) (hd2 : Nat.ble 1 d2) (he2 : Nat.ble 1 e2)
-    (hcdR : Nat.ble 1 cdR) (hrdR : Nat.ble 1 rdR)
-    (hL : Nat.ble ((((numPos nR cnR).mul ((rdR.mul d1).mul e1)).add
-              ((numNeg n1 c1).mul ((cdR.mul rdR).mul e1))).add
-              (r1.mul ((cdR.mul rdR).mul d1)))
-            ((((numPos n1 c1).mul ((cdR.mul rdR).mul e1)).add
-              ((numNeg nR cnR).mul ((rdR.mul d1).mul e1))).add
-              (rnR.mul ((cdR.mul d1).mul e1))))
-    (hH : Nat.ble ((((numPos n2 c2).mul ((cdR.mul rdR).mul e2)).add
-              ((numNeg nR cnR).mul ((rdR.mul d2).mul e2))).add
-              (r2.mul ((cdR.mul rdR).mul d2)))
-            ((((numPos nR cnR).mul ((rdR.mul d2).mul e2)).add
-              ((numNeg n2 c2).mul ((cdR.mul rdR).mul e2))).add
-              (rnR.mul ((cdR.mul d2).mul e2)))) :
+    (hd1 : 1 ≤ d1) (he1 : 1 ≤ e1) (hd2 : 1 ≤ d2) (he2 : 1 ≤ e2)
+    (hcdR : 1 ≤ cdR) (hrdR : 1 ≤ rdR)
+    (hL : numPos nR cnR * (rdR * d1 * e1) + numNeg n1 c1 * (cdR * rdR * e1) + r1 * (cdR * rdR * d1)
+      ≤ numPos n1 c1 * (cdR * rdR * e1) + numNeg nR cnR * (rdR * d1 * e1) + rnR * (cdR * d1 * e1))
+    (hH : numPos n2 c2 * (cdR * rdR * e2) + numNeg nR cnR * (rdR * d2 * e2)
+        + r2 * (cdR * rdR * d2)
+      ≤ numPos nR cnR * (rdR * d2 * e2) + numNeg n2 c2 * (cdR * rdR * e2) + rnR * (cdR * d2 * e2)) :
     Real.IsNear (Real.log x) nR cnR cdR rnR rdR := by
   refine Real.IsNear.of_interval h1 h2 ?_ ?_ hd1 he1 hd2 he2 hcdR hrdR hL hH
   case _ =>
-    simp only [Nat.blt_eq, Nat.mul_eq, Nat.sub_eq] at hpos hE1
-    have hcdR' : (0:ℝ) < cd := pos_real_of_ble hcd
-    have hρdR' : (0:ℝ) < ρd := pos_real_of_ble hρd
-    have hK1R : (0:ℝ) < K1 := pos_real_of_ble hK1
-    have hL1R : (0:ℝ) < L1 := pos_real_of_ble hL1
+    have hcdR' : (0:ℝ) < cd := Nat.cast_pos.mpr hcd
+    have hρdR' : (0:ℝ) < ρd := Nat.cast_pos.mpr hρd
+    have hK1R : (0:ℝ) < K1 := Nat.cast_pos.mpr hK1
+    have hL1R : (0:ℝ) < L1 := Nat.cast_pos.mpr hL1
     have hfrac : sfrac false L1 K1 = (cn : ℝ) / cd - (ρn : ℝ) / ρd := by
       rw [sfrac_false_div, div_sub_div _ _ hcdR'.ne' hρdR'.ne',
         div_eq_div_iff hK1R.ne' (by positivity)]
       have hE1R : (L1 : ℝ) * (cd * ρd) = ((cn * ρd - ρn * cd : ℕ) : ℝ) * K1 := by
-        exact_mod_cast Nat.eq_of_beq_eq_true hE1
+        exact_mod_cast hE1
       rw [Nat.cast_sub hpos.le] at hE1R
       push_cast at hE1R ⊢
       linarith [hE1R]
@@ -230,18 +217,16 @@ theorem isNear_log_image {x : ℝ} {n1 n2 nR : Bool}
       rw [sfrac_false_div]; positivity
     exact Real.log_le_log hL1pos hle
   case _ =>
-    simp only [Nat.blt_eq, Nat.mul_eq, Nat.sub_eq,
-      Nat.add_eq] at hpos hE1 hE2
-    have hcdR' : (0:ℝ) < cd := pos_real_of_ble hcd
-    have hρdR' : (0:ℝ) < ρd := pos_real_of_ble hρd
-    have hK1R : (0:ℝ) < K1 := pos_real_of_ble hK1
-    have hK2R : (0:ℝ) < K2 := pos_real_of_ble hK2
-    have hL1R : (0:ℝ) < L1 := pos_real_of_ble hL1
+    have hcdR' : (0:ℝ) < cd := Nat.cast_pos.mpr hcd
+    have hρdR' : (0:ℝ) < ρd := Nat.cast_pos.mpr hρd
+    have hK1R : (0:ℝ) < K1 := Nat.cast_pos.mpr hK1
+    have hK2R : (0:ℝ) < K2 := Nat.cast_pos.mpr hK2
+    have hL1R : (0:ℝ) < L1 := Nat.cast_pos.mpr hL1
     have hfrac1 : sfrac false L1 K1 = (cn : ℝ) / cd - (ρn : ℝ) / ρd := by
       rw [sfrac_false_div, div_sub_div _ _ hcdR'.ne' hρdR'.ne',
         div_eq_div_iff hK1R.ne' (by positivity)]
       have hE1R : (L1 : ℝ) * (cd * ρd) = ((cn * ρd - ρn * cd : ℕ) : ℝ) * K1 := by
-        exact_mod_cast Nat.eq_of_beq_eq_true hE1
+        exact_mod_cast hE1
       rw [Nat.cast_sub hpos.le] at hE1R
       push_cast at hE1R ⊢
       linarith [hE1R]
@@ -249,7 +234,7 @@ theorem isNear_log_image {x : ℝ} {n1 n2 nR : Bool}
       rw [sfrac_false_div, div_add_div _ _ hcdR'.ne' hρdR'.ne',
         div_eq_div_iff hK2R.ne' (by positivity)]
       have hE2R : (L2 : ℝ) * (cd * ρd) = ((cn * ρd + ρn * cd : ℕ) : ℝ) * K2 := by
-        exact_mod_cast Nat.eq_of_beq_eq_true hE2
+        exact_mod_cast hE2
       push_cast at hE2R ⊢
       linarith [hE2R]
     have hxpos : (0:ℝ) < x := by
@@ -266,150 +251,114 @@ theorem isNear_log_image {x : ℝ} {n1 n2 nR : Bool}
 
 /-! ### Sign-specialized `isNear_log_image` variants
 
-Variants of `isNear_log_image` with the endpoint/result signs baked in as plain `Nat.ble`
-conditions. -/
-
-private theorem ble_of_le {a b : ℕ} (h : a ≤ b) : Nat.ble a b = true := Nat.ble_eq.mpr h
+Variants of `isNear_log_image` with the endpoint/result signs baked in as plain `ℕ`
+comparisons. -/
 
 /-- Both endpoint logs and the result centre positive (argument interval above `1`). -/
-theorem isNear_log_image_fff {x : ℝ}
+@[kernel_reduce] theorem isNear_log_image_fff {x : ℝ}
     {cn cd ρn ρd L1 K1 L2 K2 c1 d1 r1 e1 c2 d2 r2 e2 cnR cdR rnR rdR : ℕ}
     (hx : Real.IsNear x false cn cd ρn ρd)
-    (hcd : Nat.ble 1 cd) (hρd : Nat.ble 1 ρd) (hK1 : Nat.ble 1 K1) (hK2 : Nat.ble 1 K2)
-    (hL1 : Nat.ble 1 L1)
-    (hpos : Nat.blt (ρn.mul cd) (cn.mul ρd))
-    (hE1 : Nat.beq (L1.mul (cd.mul ρd)) (((cn.mul ρd).sub (ρn.mul cd)).mul K1))
-    (hE2 : Nat.beq (L2.mul (cd.mul ρd)) (((cn.mul ρd).add (ρn.mul cd)).mul K2))
+    (hcd : 1 ≤ cd) (hρd : 1 ≤ ρd) (hK1 : 1 ≤ K1) (hK2 : 1 ≤ K2)
+    (hL1 : 1 ≤ L1)
+    (hpos : ρn * cd < cn * ρd)
+    (hE1 : L1 * (cd * ρd) = (cn * ρd - ρn * cd) * K1)
+    (hE2 : L2 * (cd * ρd) = (cn * ρd + ρn * cd) * K2)
     (h1 : Real.IsNear (Real.log (sfrac false L1 K1)) false c1 d1 r1 e1)
     (h2 : Real.IsNear (Real.log (sfrac false L2 K2)) false c2 d2 r2 e2)
-    (hd1 : Nat.ble 1 d1) (he1 : Nat.ble 1 e1) (hd2 : Nat.ble 1 d2) (he2 : Nat.ble 1 e2)
-    (hcdR : Nat.ble 1 cdR) (hrdR : Nat.ble 1 rdR)
-    (hL : Nat.ble ((cnR.mul ((rdR.mul d1).mul e1)).add (r1.mul ((cdR.mul rdR).mul d1)))
-            ((c1.mul ((cdR.mul rdR).mul e1)).add (rnR.mul ((cdR.mul d1).mul e1))))
-    (hH : Nat.ble ((c2.mul ((cdR.mul rdR).mul e2)).add (r2.mul ((cdR.mul rdR).mul d2)))
-            ((cnR.mul ((rdR.mul d2).mul e2)).add (rnR.mul ((cdR.mul d2).mul e2)))) :
+    (hd1 : 1 ≤ d1) (he1 : 1 ≤ e1) (hd2 : 1 ≤ d2) (he2 : 1 ≤ e2)
+    (hcdR : 1 ≤ cdR) (hrdR : 1 ≤ rdR)
+    (hL : cnR * (rdR * d1 * e1) + r1 * (cdR * rdR * d1)
+      ≤ c1 * (cdR * rdR * e1) + rnR * (cdR * d1 * e1))
+    (hH : c2 * (cdR * rdR * e2) + r2 * (cdR * rdR * d2)
+      ≤ cnR * (rdR * d2 * e2) + rnR * (cdR * d2 * e2)) :
     Real.IsNear (Real.log x) false cnR cdR rnR rdR :=
   isNear_log_image hx hcd hρd hK1 hK2 hL1 hpos hE1 hE2 h1 h2 hd1 he1 hd2 he2 hcdR hrdR
-    (ble_of_le (by
-      have h := Nat.le_of_ble_eq_true hL
-      simp only [Nat.mul_eq, Nat.add_eq] at h
-      simp [numPos, numNeg, Nat.mul_eq, Nat.add_eq]; omega))
-    (ble_of_le (by
-      have h := Nat.le_of_ble_eq_true hH
-      simp only [Nat.mul_eq, Nat.add_eq] at h
-      simp [numPos, numNeg, Nat.mul_eq, Nat.add_eq]; omega))
+    (by simp [numPos, numNeg]; omega)
+    (by simp [numPos, numNeg]; omega)
 
 /-- Both endpoint logs and the result centre negative (argument interval below `1`). -/
-theorem isNear_log_image_ttt {x : ℝ}
+@[kernel_reduce] theorem isNear_log_image_ttt {x : ℝ}
     {cn cd ρn ρd L1 K1 L2 K2 c1 d1 r1 e1 c2 d2 r2 e2 cnR cdR rnR rdR : ℕ}
     (hx : Real.IsNear x false cn cd ρn ρd)
-    (hcd : Nat.ble 1 cd) (hρd : Nat.ble 1 ρd) (hK1 : Nat.ble 1 K1) (hK2 : Nat.ble 1 K2)
-    (hL1 : Nat.ble 1 L1)
-    (hpos : Nat.blt (ρn.mul cd) (cn.mul ρd))
-    (hE1 : Nat.beq (L1.mul (cd.mul ρd)) (((cn.mul ρd).sub (ρn.mul cd)).mul K1))
-    (hE2 : Nat.beq (L2.mul (cd.mul ρd)) (((cn.mul ρd).add (ρn.mul cd)).mul K2))
+    (hcd : 1 ≤ cd) (hρd : 1 ≤ ρd) (hK1 : 1 ≤ K1) (hK2 : 1 ≤ K2)
+    (hL1 : 1 ≤ L1)
+    (hpos : ρn * cd < cn * ρd)
+    (hE1 : L1 * (cd * ρd) = (cn * ρd - ρn * cd) * K1)
+    (hE2 : L2 * (cd * ρd) = (cn * ρd + ρn * cd) * K2)
     (h1 : Real.IsNear (Real.log (sfrac false L1 K1)) true c1 d1 r1 e1)
     (h2 : Real.IsNear (Real.log (sfrac false L2 K2)) true c2 d2 r2 e2)
-    (hd1 : Nat.ble 1 d1) (he1 : Nat.ble 1 e1) (hd2 : Nat.ble 1 d2) (he2 : Nat.ble 1 e2)
-    (hcdR : Nat.ble 1 cdR) (hrdR : Nat.ble 1 rdR)
-    (hL : Nat.ble ((c1.mul ((cdR.mul rdR).mul e1)).add (r1.mul ((cdR.mul rdR).mul d1)))
-            ((cnR.mul ((rdR.mul d1).mul e1)).add (rnR.mul ((cdR.mul d1).mul e1))))
-    (hH : Nat.ble ((cnR.mul ((rdR.mul d2).mul e2)).add (r2.mul ((cdR.mul rdR).mul d2)))
-            ((c2.mul ((cdR.mul rdR).mul e2)).add (rnR.mul ((cdR.mul d2).mul e2)))) :
+    (hd1 : 1 ≤ d1) (he1 : 1 ≤ e1) (hd2 : 1 ≤ d2) (he2 : 1 ≤ e2)
+    (hcdR : 1 ≤ cdR) (hrdR : 1 ≤ rdR)
+    (hL : c1 * (cdR * rdR * e1) + r1 * (cdR * rdR * d1)
+      ≤ cnR * (rdR * d1 * e1) + rnR * (cdR * d1 * e1))
+    (hH : cnR * (rdR * d2 * e2) + r2 * (cdR * rdR * d2)
+      ≤ c2 * (cdR * rdR * e2) + rnR * (cdR * d2 * e2)) :
     Real.IsNear (Real.log x) true cnR cdR rnR rdR :=
   isNear_log_image hx hcd hρd hK1 hK2 hL1 hpos hE1 hE2 h1 h2 hd1 he1 hd2 he2 hcdR hrdR
-    (ble_of_le (by
-      have h := Nat.le_of_ble_eq_true hL
-      simp only [Nat.mul_eq, Nat.add_eq] at h
-      simp [numPos, numNeg, Nat.mul_eq, Nat.add_eq]; omega))
-    (ble_of_le (by
-      have h := Nat.le_of_ble_eq_true hH
-      simp only [Nat.mul_eq, Nat.add_eq] at h
-      simp [numPos, numNeg, Nat.mul_eq, Nat.add_eq]; omega))
+    (by simp [numPos, numNeg]; omega)
+    (by simp [numPos, numNeg]; omega)
 
 /-- Straddling interval (`lo < 1 < hi`), result centre positive. -/
-theorem isNear_log_image_tff {x : ℝ}
+@[kernel_reduce] theorem isNear_log_image_tff {x : ℝ}
     {cn cd ρn ρd L1 K1 L2 K2 c1 d1 r1 e1 c2 d2 r2 e2 cnR cdR rnR rdR : ℕ}
     (hx : Real.IsNear x false cn cd ρn ρd)
-    (hcd : Nat.ble 1 cd) (hρd : Nat.ble 1 ρd) (hK1 : Nat.ble 1 K1) (hK2 : Nat.ble 1 K2)
-    (hL1 : Nat.ble 1 L1)
-    (hpos : Nat.blt (ρn.mul cd) (cn.mul ρd))
-    (hE1 : Nat.beq (L1.mul (cd.mul ρd)) (((cn.mul ρd).sub (ρn.mul cd)).mul K1))
-    (hE2 : Nat.beq (L2.mul (cd.mul ρd)) (((cn.mul ρd).add (ρn.mul cd)).mul K2))
+    (hcd : 1 ≤ cd) (hρd : 1 ≤ ρd) (hK1 : 1 ≤ K1) (hK2 : 1 ≤ K2)
+    (hL1 : 1 ≤ L1)
+    (hpos : ρn * cd < cn * ρd)
+    (hE1 : L1 * (cd * ρd) = (cn * ρd - ρn * cd) * K1)
+    (hE2 : L2 * (cd * ρd) = (cn * ρd + ρn * cd) * K2)
     (h1 : Real.IsNear (Real.log (sfrac false L1 K1)) true c1 d1 r1 e1)
     (h2 : Real.IsNear (Real.log (sfrac false L2 K2)) false c2 d2 r2 e2)
-    (hd1 : Nat.ble 1 d1) (he1 : Nat.ble 1 e1) (hd2 : Nat.ble 1 d2) (he2 : Nat.ble 1 e2)
-    (hcdR : Nat.ble 1 cdR) (hrdR : Nat.ble 1 rdR)
-    (hL : Nat.ble (((cnR.mul ((rdR.mul d1).mul e1)).add (c1.mul ((cdR.mul rdR).mul e1))).add
-            (r1.mul ((cdR.mul rdR).mul d1)))
-            (rnR.mul ((cdR.mul d1).mul e1)))
-    (hH : Nat.ble ((c2.mul ((cdR.mul rdR).mul e2)).add (r2.mul ((cdR.mul rdR).mul d2)))
-            ((cnR.mul ((rdR.mul d2).mul e2)).add (rnR.mul ((cdR.mul d2).mul e2)))) :
+    (hd1 : 1 ≤ d1) (he1 : 1 ≤ e1) (hd2 : 1 ≤ d2) (he2 : 1 ≤ e2)
+    (hcdR : 1 ≤ cdR) (hrdR : 1 ≤ rdR)
+    (hL : cnR * (rdR * d1 * e1) + c1 * (cdR * rdR * e1) + r1 * (cdR * rdR * d1)
+      ≤ rnR * (cdR * d1 * e1))
+    (hH : c2 * (cdR * rdR * e2) + r2 * (cdR * rdR * d2)
+      ≤ cnR * (rdR * d2 * e2) + rnR * (cdR * d2 * e2)) :
     Real.IsNear (Real.log x) false cnR cdR rnR rdR :=
   isNear_log_image hx hcd hρd hK1 hK2 hL1 hpos hE1 hE2 h1 h2 hd1 he1 hd2 he2 hcdR hrdR
-    (ble_of_le (by
-      have h := Nat.le_of_ble_eq_true hL
-      simp only [Nat.mul_eq, Nat.add_eq] at h
-      simp [numPos, numNeg, Nat.mul_eq, Nat.add_eq]; omega))
-    (ble_of_le (by
-      have h := Nat.le_of_ble_eq_true hH
-      simp only [Nat.mul_eq, Nat.add_eq] at h
-      simp [numPos, numNeg, Nat.mul_eq, Nat.add_eq]; omega))
+    (by simp [numPos, numNeg]; omega)
+    (by simp [numPos, numNeg]; omega)
 
 /-- Straddling interval (`lo < 1 < hi`), result centre negative. -/
-theorem isNear_log_image_tft {x : ℝ}
+@[kernel_reduce] theorem isNear_log_image_tft {x : ℝ}
     {cn cd ρn ρd L1 K1 L2 K2 c1 d1 r1 e1 c2 d2 r2 e2 cnR cdR rnR rdR : ℕ}
     (hx : Real.IsNear x false cn cd ρn ρd)
-    (hcd : Nat.ble 1 cd) (hρd : Nat.ble 1 ρd) (hK1 : Nat.ble 1 K1) (hK2 : Nat.ble 1 K2)
-    (hL1 : Nat.ble 1 L1)
-    (hpos : Nat.blt (ρn.mul cd) (cn.mul ρd))
-    (hE1 : Nat.beq (L1.mul (cd.mul ρd)) (((cn.mul ρd).sub (ρn.mul cd)).mul K1))
-    (hE2 : Nat.beq (L2.mul (cd.mul ρd)) (((cn.mul ρd).add (ρn.mul cd)).mul K2))
+    (hcd : 1 ≤ cd) (hρd : 1 ≤ ρd) (hK1 : 1 ≤ K1) (hK2 : 1 ≤ K2)
+    (hL1 : 1 ≤ L1)
+    (hpos : ρn * cd < cn * ρd)
+    (hE1 : L1 * (cd * ρd) = (cn * ρd - ρn * cd) * K1)
+    (hE2 : L2 * (cd * ρd) = (cn * ρd + ρn * cd) * K2)
     (h1 : Real.IsNear (Real.log (sfrac false L1 K1)) true c1 d1 r1 e1)
     (h2 : Real.IsNear (Real.log (sfrac false L2 K2)) false c2 d2 r2 e2)
-    (hd1 : Nat.ble 1 d1) (he1 : Nat.ble 1 e1) (hd2 : Nat.ble 1 d2) (he2 : Nat.ble 1 e2)
-    (hcdR : Nat.ble 1 cdR) (hrdR : Nat.ble 1 rdR)
-    (hL : Nat.ble ((c1.mul ((cdR.mul rdR).mul e1)).add (r1.mul ((cdR.mul rdR).mul d1)))
-            ((cnR.mul ((rdR.mul d1).mul e1)).add (rnR.mul ((cdR.mul d1).mul e1))))
-    (hH : Nat.ble (((c2.mul ((cdR.mul rdR).mul e2)).add (cnR.mul ((rdR.mul d2).mul e2))).add
-            (r2.mul ((cdR.mul rdR).mul d2)))
-            (rnR.mul ((cdR.mul d2).mul e2))) :
+    (hd1 : 1 ≤ d1) (he1 : 1 ≤ e1) (hd2 : 1 ≤ d2) (he2 : 1 ≤ e2)
+    (hcdR : 1 ≤ cdR) (hrdR : 1 ≤ rdR)
+    (hL : c1 * (cdR * rdR * e1) + r1 * (cdR * rdR * d1)
+      ≤ cnR * (rdR * d1 * e1) + rnR * (cdR * d1 * e1))
+    (hH : c2 * (cdR * rdR * e2) + cnR * (rdR * d2 * e2) + r2 * (cdR * rdR * d2)
+      ≤ rnR * (cdR * d2 * e2)) :
     Real.IsNear (Real.log x) true cnR cdR rnR rdR :=
   isNear_log_image hx hcd hρd hK1 hK2 hL1 hpos hE1 hE2 h1 h2 hd1 he1 hd2 he2 hcdR hrdR
-    (ble_of_le (by
-      have h := Nat.le_of_ble_eq_true hL
-      simp only [Nat.mul_eq, Nat.add_eq] at h
-      simp [numPos, numNeg, Nat.mul_eq, Nat.add_eq]; omega))
-    (ble_of_le (by
-      have h := Nat.le_of_ble_eq_true hH
-      simp only [Nat.mul_eq, Nat.add_eq] at h
-      simp [numPos, numNeg, Nat.mul_eq, Nat.add_eq]; omega))
+    (by simp [numPos, numNeg]; omega)
+    (by simp [numPos, numNeg]; omega)
 
 /-- General signed verifier: from a signed enclosure of `log P`, the target `X = sfrac xneg xn xd`
 and precision `EPS = sfrac false en ed`, conclude `|log P − X| < EPS`. -/
+@[kernel_reduce]
 theorem log_verify_gen (P X EPS : ℝ) (cneg xneg : Bool) (cn cd rn rd xn xd en ed : ℕ)
     (hcert : Real.IsNear (Real.log P) cneg cn cd rn rd)
     (hX : X = sfrac xneg xn xd) (hEPS : EPS = sfrac false en ed)
-    (hcd : Nat.ble 1 cd) (hrd : Nat.ble 1 rd) (hxd : Nat.ble 1 xd) (hed : Nat.ble 1 ed)
-    (hlo : Nat.blt ((((numPos xneg xn).mul ((ed.mul cd).mul rd)).add
-              ((numNeg cneg cn).mul ((xd.mul ed).mul rd))).add
-              (rn.mul ((cd.mul xd).mul ed)))
-            ((((numPos cneg cn).mul ((xd.mul ed).mul rd)).add
-              ((numNeg xneg xn).mul ((ed.mul cd).mul rd))).add
-              (en.mul ((xd.mul cd).mul rd))))
-    (hhi : Nat.blt ((((numPos cneg cn).mul ((xd.mul ed).mul rd)).add
-              ((numNeg xneg xn).mul ((ed.mul cd).mul rd))).add
-              (rn.mul ((cd.mul xd).mul ed)))
-            ((((numPos xneg xn).mul ((ed.mul cd).mul rd)).add
-              ((numNeg cneg cn).mul ((xd.mul ed).mul rd))).add
-              (en.mul ((xd.mul cd).mul rd)))) :
+    (hcd : 1 ≤ cd) (hrd : 1 ≤ rd) (hxd : 1 ≤ xd) (hed : 1 ≤ ed)
+    (hlo : numPos xneg xn * (ed * cd * rd) + numNeg cneg cn * (xd * ed * rd) + rn * (cd * xd * ed)
+      < numPos cneg cn * (xd * ed * rd) + numNeg xneg xn * (ed * cd * rd) + en * (xd * cd * rd))
+    (hhi : numPos cneg cn * (xd * ed * rd) + numNeg xneg xn * (ed * cd * rd) + rn * (cd * xd * ed)
+      < numPos xneg xn * (ed * cd * rd) + numNeg cneg cn * (xd * ed * rd) + en * (xd * cd * rd)) :
     |Real.log P - X| < EPS := by
   subst hX hEPS
-  simp only [Nat.blt_eq, Nat.add_eq, Nat.mul_eq] at hlo hhi
-  have hcdR : (0:ℝ) < cd := pos_real_of_ble hcd
-  have hrdR : (0:ℝ) < rd := pos_real_of_ble hrd
-  have hxdR : (0:ℝ) < xd := pos_real_of_ble hxd
-  have hedR : (0:ℝ) < ed := pos_real_of_ble hed
+  have hcdR : (0:ℝ) < cd := Nat.cast_pos.mpr hcd
+  have hrdR : (0:ℝ) < rd := Nat.cast_pos.mpr hrd
+  have hxdR : (0:ℝ) < xd := Nat.cast_pos.mpr hxd
+  have hedR : (0:ℝ) < ed := Nat.cast_pos.mpr hed
   have heps : sfrac false en ed = (en : ℝ) / ed := by simp [sfrac]
   rw [Real.IsNear, abs_le] at hcert
   have hloR : sfrac xneg xn xd - (en : ℝ) / ed < sfrac cneg cn cd - (rn : ℝ) / rd := by

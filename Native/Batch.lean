@@ -40,11 +40,12 @@ theorem certifiedSign_spec {z b : Option Encl} {x y : ℝ} {s : Bool}
     cases he
     simp only [endpointOk, Bool.and_eq_true, and_assoc] at hc
     obtain ⟨hcdx, hrdx, hcde, hrde, hlt, hmargin⟩ := hc
-    refine ⟨?_, norm_gt_of_isNear eZ eB hcdx hrdx hcde hrde hmargin⟩
+    refine ⟨?_, norm_gt_of_isNear eZ eB (Nat.le_of_ble_eq_true hcdx) (Nat.le_of_ble_eq_true hrdx)
+      (Nat.le_of_ble_eq_true hcde) (Nat.le_of_ble_eq_true hrde) (Nat.le_of_ble_eq_true hmargin)⟩
     obtain ⟨zneg, zcn, zcd, zrn, zrd⟩ := Z
     cases zneg
-    · exact Real.IsNear.pos_val eZ hcdx hrdx hlt
-    · exact Real.IsNear.neg_val eZ hcdx hrdx hlt
+    · exact Real.IsNear.pos_val.raw eZ hcdx hrdx hlt
+    · exact Real.IsNear.neg_val.raw eZ hcdx hrdx hlt
   · rw [ite_eq_right hc] at he
     cases he
 
@@ -86,7 +87,7 @@ theorem Row.le_of_rowOk {r : Row} (h : rowOk r = true) :
     sfrac false r.an r.ad ≤ sfrac false r.bn r.bd := by
   simp only [rowOk, Bool.and_eq_true, and_assoc] at h
   obtain ⟨had, hbd, hab, -⟩ := h
-  exact dec_le_dec _ _ _ _ rfl rfl had hbd hab
+  exact dec_le_dec.raw _ _ _ _ rfl rfl had hbd hab
 
 theorem Row.ivl_snd {r : Row} (h : rowOk r = true) : r.ivl.snd = sfrac false r.bn r.bd := by
   unfold Row.ivl
@@ -116,7 +117,7 @@ theorem certified_of_row {tab : TermTable} {r : Row} {W W₁ : ℕ} {B : Option 
   simp only [rowOk, Bool.and_eq_true, and_assoc] at hrow
   obtain ⟨had, -, -, h32⟩ := hrow
   have hle32 : 32 * Real.pi ≤ r.ivl.fst := by
-    rw [hfst]; exact thirtyTwoPi_le_dec r.an r.ad rfl had h32
+    rw [hfst]; exact thirtyTwoPi_le_dec.raw r.an r.ad rfl had h32
   rcases hs with hs | hs
   · obtain ⟨s₁, s₂, h₁, h₂, hne⟩ := signsDiffer_spec hs
     obtain ⟨sign₁, err₁⟩ := endpointSign₀_spec htab hB hs₀ hle h₁

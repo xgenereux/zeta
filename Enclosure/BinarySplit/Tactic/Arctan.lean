@@ -54,9 +54,9 @@ open Lean Elab Term Meta in
 /-- `(proof, neg, cn, Q)` with `proof : Real.IsNear (arctan (↑u/↑v)) neg cn Q 1 D`, for
 `u < v`. -/
 meta def mkArctanPos (u v D : ℕ) : MetaM (Expr × Bool × ℕ × ℕ) :=
-  mkEvenOddCertCore ``arctanEvenP ``arctanEvenQ ``arctanOddP ``arctanOddQ
+  mkEvenOddCertCore ``arctanEvenP.raw ``arctanEvenQ.raw ``arctanOddP.raw ``arctanOddQ.raw
     (arctanEvenP u) (arctanEvenQ v) (arctanOddP u) (arctanOddQ v) u v (arctanTermCount u v D) D
     (fun (Te, Qe, To, Qo) => (u * (Qe + Te), v * Qe, u ^ 3 * (Qo + To), 3 * v ^ 3 * Qo))
-    ``arctan_dyadic_bound_f ``arctan_dyadic_bound_t 7
+    ``arctan_dyadic_bound_f.raw ``arctan_dyadic_bound_t.raw 7
 
 end BSN

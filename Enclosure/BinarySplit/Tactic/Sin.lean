@@ -43,7 +43,7 @@ meta def mkSinPosPoly (u v D : ℕ) : MetaM (Option (Expr × Bool × ℕ × ℕ)
   unless cn * Den + N * Q ≤ P * Q do return none
   unless P * Q < (cn + 1) * Den + N * Q do return none
   let lit := natLitShared
-  return some (mkAppN (mkConst ``sin_poly_bound_packed)
+  return some (mkAppN (mkConst ``sin_poly_bound_packed.raw)
     #[lit u, lit v, lit Q, lit D, lit cn, reflBoolTrue], false, cn, Q)
 
 open Lean Elab Term Meta in
@@ -55,9 +55,9 @@ meta def mkSinPos (u v D : ℕ) : MetaM (Expr × Bool × ℕ × ℕ) := do
   -- `sinTermCount` returns `0`. Every convergence/tail guard is monotone in `M`, so `M = 1` is
   -- safe.
   let M := max 1 (sinTermCount u v D)
-  mkEvenOddCertCore ``sinEvenP ``sinEvenQ ``sinOddP ``sinOddQ
+  mkEvenOddCertCore ``sinEvenP.raw ``sinEvenQ.raw ``sinOddP.raw ``sinOddQ.raw
     (sinEvenP u) (sinEvenQ v) (sinOddP u) (sinOddQ v) u v M D
     (fun (Te, Qe, To, Qo) => (u * (Qe + Te), v * Qe, u ^ 3 * (Qo + To), 6 * v ^ 3 * Qo))
-    ``sin_dyadic_bound_f ``sin_dyadic_bound_t 8
+    ``sin_dyadic_bound_f.raw ``sin_dyadic_bound_t.raw 8
 
 end BSN

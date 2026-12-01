@@ -60,18 +60,17 @@ theorem sfrac_mul (nx ny : Bool) (cnx cdx cny cdy : ℕ) :
 /-! ### Constants and radius weakening -/
 
 /-- A signed rational encloses itself with radius `0`. -/
-theorem Real.IsNear.const (neg : Bool) (cn cd : ℕ) :
-    Real.IsNear (sfrac neg cn cd) neg cn cd (nat_lit 0) (nat_lit 1) := by
+@[kernel_reduce] theorem Real.IsNear.const (neg : Bool) (cn cd : ℕ) :
+    Real.IsNear (sfrac neg cn cd) neg cn cd 0 1 := by
   simp [Real.IsNear]
 
 /-- Radius weakening: any enclosure stays valid with a larger radius `rn'/rd' ≥ rn/rd`. -/
 theorem Real.IsNear.widen {x : ℝ} {n : Bool} {cn cd rn rd rn' rd' : ℕ}
-    (h : Real.IsNear x n cn cd rn rd) (hrd : Nat.ble 1 rd) (hrd' : Nat.ble 1 rd')
-    (hle : Nat.ble (rn.mul rd') (rn'.mul rd)) :
+    (h : Real.IsNear x n cn cd rn rd) (hrd : 1 ≤ rd) (hrd' : 1 ≤ rd')
+    (hle : rn * rd' ≤ rn' * rd) :
     Real.IsNear x n cn cd rn' rd' := by
-  simp only [Nat.ble_eq, Nat.mul_eq] at hle
-  have hrdR : (0:ℝ) < rd := pos_real_of_ble hrd
-  have hrd'R : (0:ℝ) < rd' := pos_real_of_ble hrd'
+  have hrdR : (0:ℝ) < rd := Nat.cast_pos.mpr hrd
+  have hrd'R : (0:ℝ) < rd' := Nat.cast_pos.mpr hrd'
   simp only [Real.IsNear] at h ⊢
   refine le_trans h ?_
   rw [div_le_div_iff₀ hrdR hrd'R]

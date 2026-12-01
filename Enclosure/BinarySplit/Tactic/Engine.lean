@@ -173,7 +173,7 @@ meta def mkVerifyLe (tac : Name) (X q eps cert : Expr) (cneg : Bool) (cn cd rn r
   -- cross-multiplication, since `q` may be gcd-reduced), `|X − q| = |X − centre| ≤ rn/rd`, so the
   -- bound reduces to `qn·cd = cn·qd` and `rn·ed ≤ en·rd` (`isNear_verify_le_center`).
   if qneg == cneg && qn * cd == cn * qd && rn * ed ≤ en * rd then
-    return mkAppN (mkConst ``isNear_verify_le_center)
+    return mkAppN (mkConst ``isNear_verify_le_center.raw)
       #[X, q, eps, toExpr cneg, natLitShared cn, natLitShared cd, natLitShared rn, natLitShared rd,
         natLitShared qn, natLitShared qd, natLitShared en, natLitShared ed, cert, qpf, epf,
         reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue]
@@ -187,7 +187,7 @@ meta def mkVerifyLe (tac : Name) (X q eps cert : Expr) (cneg : Bool) (cn cd rn r
   unless cp * (qd * ed * rd) + qm * (ed * cd * rd) + rn * (cd * qd * ed)
       ≤ qp * (ed * cd * rd) + cm * (qd * ed * rd) + en * (qd * cd * rd) do
     throwError "{tac}: the certificate does not verify the stated bound (upper side)"
-  return mkAppN (mkConst ``isNear_verify_le)
+  return mkAppN (mkConst ``isNear_verify_le.raw)
     #[X, q, eps, toExpr cneg, toExpr qneg, natLitShared cn, natLitShared cd, natLitShared rn,
       natLitShared rd,
       natLitShared qn, natLitShared qd, natLitShared en, natLitShared ed, cert, qpf, epf,
@@ -212,10 +212,10 @@ meta def mkWeakenedNear (constName : Name) (x : Expr) (neg : Bool) (cn cd rn rd 
   unless (rn * (cd * cd') + (cn * cd' - cn' * cd) * rd) * E ≤ rd * (cd * cd') do
     throwError "mkWeakenedNear: target radius 1/{E} too tight for {constName}"
   let tier := mkConst constName
-  let proof := mkAppN (mkConst ``Real.IsNear.recentre)
+  let proof := mkAppN (mkConst ``Real.IsNear.recentre.raw)
     #[x, toExpr neg, natLitShared cn, natLitShared cd, natLitShared rn, natLitShared rd,
       natLitShared cn', natLitShared cd', natLitShared 1, natLitShared E,
-      tier, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue]
+      tier, reflBoolTrue]
   return (proof, cn', cd')
 
 /-- A named tier of the constant `x` for precision `1/E`: `(Euse, cn, cd, proof)` with
@@ -254,12 +254,12 @@ meta def bsBaseCap : ℕ := 16
 
 /-- The collapsed base-case lemma names, indexed by width `n - m` (index 0 unused). -/
 meta def baseLemmaName : Array Name :=
-  #[.anonymous, ``binarySplit_of_base, ``binarySplit_of_base2, ``binarySplit_of_base3,
-    ``binarySplit_of_base4, ``binarySplit_of_base5, ``binarySplit_of_base6,
-    ``binarySplit_of_base7, ``binarySplit_of_base8, ``binarySplit_of_base9,
-    ``binarySplit_of_base10, ``binarySplit_of_base11, ``binarySplit_of_base12,
-    ``binarySplit_of_base13, ``binarySplit_of_base14, ``binarySplit_of_base15,
-    ``binarySplit_of_base16]
+  #[.anonymous, ``binarySplit_of_base.raw, ``binarySplit_of_base2.raw, ``binarySplit_of_base3.raw,
+    ``binarySplit_of_base4.raw, ``binarySplit_of_base5.raw, ``binarySplit_of_base6.raw,
+    ``binarySplit_of_base7.raw, ``binarySplit_of_base8.raw, ``binarySplit_of_base9.raw,
+    ``binarySplit_of_base10.raw, ``binarySplit_of_base11.raw, ``binarySplit_of_base12.raw,
+    ``binarySplit_of_base13.raw, ``binarySplit_of_base14.raw, ``binarySplit_of_base15.raw,
+    ``binarySplit_of_base16.raw]
 
 open Lean Elab Meta in
 /-- `evalFoldGen` for monadic value closures. -/
@@ -294,14 +294,14 @@ meta partial def proveBS (Pf Qf : ℕ → MetaM ℕ) (pE qE mE nE : Expr) (m n :
     let T := tl * qr + pl * tr
     let Q := ql * qr
     let P := pl * pr
-    let pf := mkAppN (.const ``binarySplit_rec [])
+    let pf := mkAppN (.const ``binarySplit_rec.raw [])
       #[pE, qE, mE, nE, kE, natLitShared tl, natLitShared ql, natLitShared pl, natLitShared tr,
         natLitShared qr,
         natLitShared pr, natLitShared T, natLitShared Q, natLitShared P,
         reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, pfL, pfR]
     return ((T, Q, P), pf)
   else
-    let pf := mkAppN (.const ``binarySplit_of_le []) #[pE, qE, mE, nE, reflBoolTrue]
+    let pf := mkAppN (.const ``binarySplit_of_le.raw []) #[pE, qE, mE, nE, reflBoolTrue]
     return ((0, 1, 1), pf)
 
 /-- The binder order of `cos_dyadic_bound_f` and `sin_dyadic_bound_f`, as positions in the argument

@@ -52,7 +52,7 @@ meta def mkLog2Proof (E : ℕ) : MetaM (ℕ × ℕ × Expr) := do
   let c₂ ← mkBoundAux t₂ h₂
   let c₃ ← mkBoundAux t₃ h₃
   let P := 7 * p₁ + 5 * p₂ + 3 * p₃
-  let app := mkAppN (mkConst ``log2_combine)
+  let app := mkAppN (mkConst ``log2_combine.raw)
     #[natLitShared p₁, natLitShared p₂, natLitShared p₃, natLitShared Q, natLitShared D,
       natLitShared E, natLitShared P,
       reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, c₁, c₂, c₃]
@@ -99,13 +99,13 @@ Fixed-precision `IsNear` enclosures of `log 2`, each kernel-checked once and ref
 a fresh Machin certificate. -/
 
 /-- `log 2` to `1/10¹⁵` as an `IsNear` enclosure with literal dyadic fields. -/
-theorem log2_near_15 :
+@[kernel_reduce] theorem log2_near_15 :
     Real.IsNear (Real.log 2) false (log2Num% 1000000000000000) (log2Den% 1000000000000000)
       1 1000000000000000 :=
   log2_near% 1000000000000000
 
 /-- `log 2` to `1/10⁵⁰` as an `IsNear` enclosure with literal dyadic fields. -/
-theorem log2_near_50 :
+@[kernel_reduce] theorem log2_near_50 :
     Real.IsNear (Real.log 2)
       false (log2Num% 100000000000000000000000000000000000000000000000000)
       (log2Den% 100000000000000000000000000000000000000000000000000)
@@ -115,6 +115,7 @@ theorem log2_near_50 :
 open Lean Elab Term Meta in
 /-- `mkConstTier?` for `log 2` (tiers `log2_near_15`, `log2_near_50`). -/
 meta def mkLog2Tier? (E : ℕ) (weaken : Bool := false) : MetaM (Option (ℕ × ℕ × ℕ × Expr)) :=
-  mkConstTier? (mkRealFn ``Real.log mkRealTwo) ``log2_near_15 ``log2_near_50 log2ValAt E weaken
+  mkConstTier? (mkRealFn ``Real.log mkRealTwo) ``log2_near_15.raw ``log2_near_50.raw log2ValAt E
+    weaken
 
 end BSN

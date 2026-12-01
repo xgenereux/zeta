@@ -22,16 +22,12 @@ open Enclosure
 
 /-- `IsNear` enclosure of `√(N/M)` from the squaring conditions `a²·M ≤ N·Q²` and `N·Q² ≤ b²·M`:
 centre `(a+b)/(2Q)`, radius `(b−a)/(2Q)`. -/
-theorem sqrt_enclosure (N M a b Q : ℕ)
-    (hM : Nat.ble 1 M) (hQ : Nat.ble 1 Q) (hab : Nat.ble a b)
-    (hlo : ((a.pow 2).mul M).ble (N.mul (Q.pow 2)))
-    (hhi : (N.mul (Q.pow 2)).ble ((b.pow 2).mul M)) :
-    Real.IsNear (Real.sqrt ((N : ℝ) / M)) false (a.add b) (Nat.mul 2 Q) (b.sub
-          a) (Nat.mul 2 Q) := by
-  simp only [Nat.mul_eq, Nat.add_eq, Nat.sub_eq]
-  simp only [Nat.ble_eq, Nat.mul_eq, Nat.pow_eq] at hab hlo hhi
-  have hMr : (0 : ℝ) < M := pos_real_of_ble hM
-  have hQr : (0 : ℝ) < Q := pos_real_of_ble hQ
+@[kernel_reduce] theorem sqrt_enclosure (N M a b Q : ℕ)
+    (hM : 1 ≤ M) (hQ : 1 ≤ Q) (hab : a ≤ b)
+    (hlo : a ^ 2 * M ≤ N * Q ^ 2) (hhi : N * Q ^ 2 ≤ b ^ 2 * M) :
+    Real.IsNear (Real.sqrt ((N : ℝ) / M)) false (a + b) (2 * Q) (b - a) (2 * Q) := by
+  have hMr : (0 : ℝ) < M := Nat.cast_pos.mpr hM
+  have hQr : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ
   have hQ2 : (0 : ℝ) < (Q : ℝ) ^ 2 := pow_pos hQr 2
   have hlo' : ((a : ℝ) / Q) ^ 2 ≤ (N : ℝ) / M := by
     rw [div_pow, div_le_div_iff₀ hQ2 hMr]; exact_mod_cast hlo

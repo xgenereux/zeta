@@ -241,11 +241,9 @@ open Enclosure in
 /-- An enclosure from a `1/(2D)` bound of `F` against `Ne/De − No/Do` and the `ℕ` rounding
 conditions placing the signed centre `±cn/Q` at the floor of `Ne/De − No/Do` on the `1/Q` grid. -/
 theorem isNear_of_sub_two_frac (F : ℝ) (neg : Bool) (cn Q D Ne De No Do : ℕ)
-    (hDe : 0 < De) (hDo : 0 < Do) (hD : Nat.ble 1 D) (hQ : (Nat.mul 2 D).ble Q)
-    (hr1 : (((numPos neg cn).mul (De.mul Do)).add ((No.mul De).mul Q)).ble
-      (((Ne.mul Do).mul Q).add ((numNeg neg cn).mul (De.mul Do))) = true)
-    (hr2 : (((Ne.mul Do).mul Q).add ((numNeg neg cn).mul (De.mul Do))).blt
-      ((((numPos neg cn).succ).mul (De.mul Do)).add ((No.mul De).mul Q)) = true)
+    (hDe : 0 < De) (hDo : 0 < Do) (hD : 1 ≤ D) (hQ : 2 * D ≤ Q)
+    (hr1 : numPos neg cn * (De * Do) + No * De * Q ≤ Ne * Do * Q + numNeg neg cn * (De * Do))
+    (hr2 : Ne * Do * Q + numNeg neg cn * (De * Do) < (numPos neg cn + 1) * (De * Do) + No * De * Q)
     (hF : |F - ((Ne : ℝ) / De - (No : ℝ) / Do)| ≤ 1 / (2 * D)) :
     Real.IsNear F neg cn Q 1 D := by
   set mp := numPos neg cn with hmp_def
@@ -257,7 +255,6 @@ theorem isNear_of_sub_two_frac (F : ℝ) (neg : Bool) (cn Q D Ne De No Do : ℕ)
     push_cast
     ring
   rw [hvform]
-  simp only [Nat.blt_eq, Nat.ble_eq, Nat.add_eq, Nat.mul_eq] at hQ hr1 hr2
   have hr1z : m * ((De : ℤ) * Do) ≤ ((Ne : ℤ) * Do - (No : ℤ) * De) * Q := by
     have h : (mp : ℤ) * ((De : ℤ) * Do) + (No : ℤ) * De * Q
         ≤ (Ne : ℤ) * Do * Q + (mn : ℤ) * ((De : ℤ) * Do) := by exact_mod_cast hr1
@@ -266,9 +263,9 @@ theorem isNear_of_sub_two_frac (F : ℝ) (neg : Bool) (cn Q D Ne De No Do : ℕ)
     have h : (Ne : ℤ) * Do * Q + (mn : ℤ) * ((De : ℤ) * Do)
         < (mp + 1) * ((De : ℤ) * Do) + (No : ℤ) * De * Q := by exact_mod_cast hr2
     rw [hm]; linarith
-  have hQ0 : 0 < Q := by have := pos_of_ble hD; lia
+  have hQ0 : 0 < Q := by lia
   exact sub_grid_round F Ne De No Do m Q D hF (by exact_mod_cast hr1z) (by exact_mod_cast hr2z)
-    (by exact_mod_cast hDe) (by exact_mod_cast hDo) (pos_real_of_ble hD) (by exact_mod_cast hQ0) hQ
+    (by exact_mod_cast hDe) (by exact_mod_cast hDo) (Nat.cast_pos.mpr hD) (by exact_mod_cast hQ0) hQ
 
 /-! ### Sign-specialised rounding conditions
 
@@ -277,36 +274,34 @@ theorem isNear_of_sub_two_frac (F : ℝ) (neg : Bool) (cn Q D Ne De No Do : ℕ)
 
 open Enclosure in
 /-- The lower rounding condition at sign `false`. -/
-theorem roundLo_false {cn X Y Z : ℕ} (h : ((cn.mul X).add Y).ble Z = true) :
-    (((numPos false cn).mul X).add Y).ble (Z.add ((numNeg false cn).mul X)) = true := by
-  simp only [numPos, numNeg, ite_eq_right Bool.false_ne_true, Nat.ble_eq, Nat.add_eq,
-      Nat.mul_eq, Nat.zero_mul, Nat.add_zero] at h ⊢
+theorem roundLo_false {cn X Y Z : ℕ} (h : cn * X + Y ≤ Z) :
+    numPos false cn * X + Y ≤ Z + numNeg false cn * X := by
+  simp only [numPos, numNeg, ite_eq_right Bool.false_ne_true, Nat.zero_mul, Nat.add_zero] at h ⊢
   lia
 
 open Enclosure in
 /-- The upper rounding condition at sign `false`. -/
-theorem roundHi_false {cn X Y Z : ℕ} (h : Z.blt (((cn.succ).mul X).add Y) = true) :
-    (Z.add ((numNeg false cn).mul X)).blt ((((numPos false cn).succ).mul X).add Y) = true := by
-  simp only [numPos, numNeg, ite_eq_right Bool.false_ne_true, Nat.blt_eq, Nat.add_eq,
-      Nat.mul_eq, Nat.zero_mul, Nat.add_zero] at h ⊢
+theorem roundHi_false {cn X Y Z : ℕ} (h : Z < (cn + 1) * X + Y) :
+    Z + numNeg false cn * X < (numPos false cn + 1) * X + Y := by
+  simp only [numPos, numNeg, ite_eq_right Bool.false_ne_true, Nat.zero_mul, Nat.add_zero] at h ⊢
   lia
 
 open Enclosure in
 /-- The lower rounding condition at sign `true`. -/
-theorem roundLo_true {cn X Y Z : ℕ} (h : Y.ble (Z.add (cn.mul X)) = true) :
-    (((numPos true cn).mul X).add Y).ble (Z.add ((numNeg true cn).mul X)) = true := by
+theorem roundLo_true {cn X Y Z : ℕ} (h : Y ≤ Z + cn * X) :
+    numPos true cn * X + Y ≤ Z + numNeg true cn * X := by
   have hp : numPos true cn = 0 := rfl
   have hn : numNeg true cn = cn := rfl
-  simp only [hp, hn, Nat.ble_eq, Nat.add_eq, Nat.mul_eq, Nat.zero_mul, Nat.zero_add] at h ⊢
+  simp only [hp, hn, Nat.zero_mul, Nat.zero_add] at h ⊢
   lia
 
 open Enclosure in
 /-- The upper rounding condition at sign `true`. -/
-theorem roundHi_true {cn X Y Z : ℕ} (h : (Z.add (cn.mul X)).blt (X.add Y) = true) :
-    (Z.add ((numNeg true cn).mul X)).blt ((((numPos true cn).succ).mul X).add Y) = true := by
+theorem roundHi_true {cn X Y Z : ℕ} (h : Z + cn * X < X + Y) :
+    Z + numNeg true cn * X < (numPos true cn + 1) * X + Y := by
   have hp : numPos true cn = 0 := rfl
   have hn : numNeg true cn = cn := rfl
-  simp only [hp, hn, Nat.blt_eq, Nat.add_eq, Nat.mul_eq, Nat.one_mul] at h ⊢
+  simp only [hp, hn] at h ⊢
   lia
 
 end BSN

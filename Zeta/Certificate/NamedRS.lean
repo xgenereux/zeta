@@ -111,7 +111,8 @@ meta def mainSumTermNear (θ L πM : RNear) (tn td B : ℕ) : MetaM MainSumTerm 
     then (``quadSignNeg, ``abs_quadSignNeg, ``sfrac_not_eq_quadSignNeg_mul)
     else (``quadSignPos, ``abs_quadSignPos, ``sfrac_eq_quadSignPos_mul)
   return { nφ := decide (num < 0), k, u, pI, nI, cI, nC := if flip then !nI else nI, εE, hε, hsign,
-           hquad := #[``cos_quad_nat0, ``cos_quad_nat1, ``cos_quad_nat2, ``cos_quad_nat3][j]!,
+           hquad := #[``cos_quad_nat0.raw, ``cos_quad_nat1.raw, ``cos_quad_nat2.raw,
+             ``cos_quad_nat3.raw][j]!,
            gE := mkConst (if j % 2 == 0 then ``Real.cos else ``Real.sin) }
 
 /-- One main-sum step through `mainSumRS_step`: from the enclosure `S` of `mainSumRS θ t (b-1)`,
@@ -131,7 +132,7 @@ meta def mainSumStepNear (S θ logN invS πM : RNear) (tE htE : Expr) (tn td b B
     + invS.cn * (2 * M * (td * (θ.rn + 3) + tn * logN.rn) + d.k * rπ * (td * B))
   let radDen := B * td * (2 * M)
   let rR := (radNum + radDen - 1) / radDen
-  let proof := mkAppN (mkConst ``mainSumRS_step)
+  let proof := mkAppN (mkConst ``mainSumRS_step.raw)
     #[θ.x, tE, d.gE, mkConst d.εE, natLitShared (b - 1), natLitShared b, natLitShared tn,
       natLitShared td, natLitShared d.k, natLitShared B, natLitShared DI, natLitShared M,
       toExpr θ.neg, natLitShared θ.cn, natLitShared θ.rn, natLitShared logN.cn,
@@ -165,17 +166,17 @@ meta def mainSumPairNear (S θ L₁ A₁ L₂ A₂ πM : RNear) (tE htE : Expr) 
   let radDen := B * td * (2 * M)
   let rR := (radNum + radDen - 1) / radDen
   let lit := natLitShared
-  let proof := mkAppN (mkConst ``mainSumRS_step2)
+  let proof := mkAppN (mkConst ``mainSumRS_step2.raw)
     #[lit td, lit B, lit DI, lit M, toExpr θ.neg, lit L₁.rn, lit L₂.rn, lit Pc, lit rπ,
-      toExpr d₁.nI, toExpr d₂.nI, πM.proof, reflBoolTrue, reflBoolTrue, d₁.gE, d₂.gE,
+      toExpr d₁.nI, toExpr d₂.nI, πM.proof, d₁.gE, d₂.gE,
       mkConst d₁.εE, mkConst d₂.εE, lit A₁.rn, lit A₂.rn, toExpr S.neg, toExpr d₁.nφ,
       toExpr d₂.nφ, toExpr d₁.nC, toExpr d₂.nC, toExpr (decide (cRi < 0)), mkConst d₁.hε,
-      mkConst d₂.hε, lit (b₁ - 1), lit b₁, reflBoolTrue, lit (b₁ + 1), reflBoolTrue, lit L₁.cn,
+      mkConst d₂.hε, lit (b₁ - 1), lit b₁, lit (b₁ + 1), lit L₁.cn,
       lit A₁.cn, lit L₂.cn, lit A₂.cn, L₁.proof, A₁.proof, L₂.proof, A₂.proof, θ.x, tE, lit tn,
       lit θ.cn, lit θ.rn, htE, θ.proof, lit d₂.k,
       mkApp2 (mkConst d₂.hquad) (lit d₂.k) reflBoolTrue, lit d₁.k,
       mkApp2 (mkConst d₁.hquad) (lit d₁.k) reflBoolTrue, lit S.rn, lit S.cn, lit d₁.u,
-      reflBoolTrue, lit d₂.u, reflBoolTrue, lit d₁.cI, lit d₂.cI, lit cRi.natAbs, reflBoolTrue,
+      lit d₂.u, lit d₁.cI, lit d₂.cI, lit cRi.natAbs,
       lit rR, reflBoolTrue, mkApp3 (mkConst d₁.hsign) (toExpr d₁.nI) (lit d₁.cI) (lit B),
       mkApp3 (mkConst d₂.hsign) (toExpr d₂.nI) (lit d₂.cI) (lit B), S.proof, d₁.pI, d₂.pI]
   return { proof, x := mkApp3 (mkConst ``mainSumRS) θ.x tE (lit (b₁ + 1)),
@@ -197,11 +198,12 @@ meta def mkThetaNamedRS (tE htE : Expr) (tn td D : ℕ) : MetaM RNear := do
   let e1 ← mulNear (← mkConstNear tn T4) L
   let e2 ← mulNear (← mkConstNear 1 4) (← subNear halfPi A)
   let e4 ← mulNear (← mkConstNear tn T2) logPi
-  let rPf := mkAppN (mkConst ``Real.IsNear.const) #[toExpr true, natLitShared Rn, natLitShared Rd]
+  let rPf := mkAppN (mkConst ``Real.IsNear.const.raw)
+    #[toExpr true, natLitShared Rn, natLitShared Rd]
   let R : RNear :=
     { proof := rPf, x := mkSfracR true Rn Rd, neg := true, cn := Rn, cd := Rd, rn := 0, rd := 1 }
   let raw ← addNear (← subNear (← subNear (← subNear e1 e2) (← mkConstNear tn T2)) e4) R
-  let he := mkAppN (mkConst ``riemannSiegelThetaApproximant_two_zero_mk)
+  let he := mkAppN (mkConst ``riemannSiegelThetaApproximant_two_zero_mk.raw)
     #[tE, natLitShared tn, natLitShared td, natLitShared S, natLitShared Q, natLitShared V,
       natLitShared T4, natLitShared T2, natLitShared Rn, natLitShared Rd, htE,
       reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue,
@@ -220,7 +222,7 @@ meta def mkTwoPiSealed (D : ℕ) : MetaM (RNear × RNear) := do
 meta def mkTNamedRS (tE htE : Expr) (tn td D : ℕ) : MetaM RNear := do
   let (_, invTwoPi) ← mkTwoPiSealed D
   let T ← mulNear (← mkConstNear tn td) invTwoPi
-  let heT := mkAppN (mkConst ``t_div_two_pi_mk) #[tE, natLitShared tn, natLitShared td, htE]
+  let heT := mkAppN (mkConst ``t_div_two_pi_mk.raw) #[tE, natLitShared tn, natLitShared td, htE]
   withPhase "RS: rename t/(2π)" (ofEqNearHe (← lemmaLhs heT) heT T)
 
 /-- Main-sum steps between seals of the running sum. Sealing bounds the nesting depth of the
@@ -245,12 +247,12 @@ meta def mkHardyZNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := tru
   let some ν := cutoffRS? tn td
   | throwError "mkHardyZNamedRS: endpoint {tn}/{td} lies within the d20 π-margin of a 2πk² \
     boundary; move the endpoint"
-  let hν := mkAppN (mkConst ``floor_sqrt_eq_dec)
+  let hν := mkAppN (mkConst ``floor_sqrt_eq_dec.raw)
       #[tE, natLitShared tn, natLitShared td, natLitShared ν, htE, reflBoolTrue, reflBoolTrue,
         reflBoolTrue]
   let (twoPi, _) ← mkTwoPiSealed D
   let T ← mkTNamedRS tE htE tn td D
-  let heT := mkAppN (mkConst ``t_div_two_pi_mk) #[tE, natLitShared tn, natLitShared td, htE]
+  let heT := mkAppN (mkConst ``t_div_two_pi_mk.raw) #[tE, natLitShared tn, natLitShared td, htE]
   -- `√T` once: `C₀`, `T^{-1/4}` and the `C₁` assembly all start from it
   let sqrtT ← mkSqrtImageNear T D
   let S ← withPhase "RS: main sum" do
@@ -260,7 +262,7 @@ meta def mkHardyZNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := tru
       let πM ← mkPiNearMain B
       let mut S : RNear ← recentreExactNear (← ofEqNearHe
         (mkApp3 (mkConst ``mainSumRS) θE tE (natLitShared 1))
-        (mkApp2 (mkConst ``main_sum_rs_one) θE tE)
+        (mkApp2 (mkConst ``main_sum_rs_one.raw) θE tE)
         (← mkCosImageNear θ D)) B
       let terms (n : ℕ) : MetaM (RNear × RNear) := do
         let logN ← withPhase "RS: log term" (sealedConst s!"log {n} main sum" B
@@ -291,15 +293,15 @@ meta def mkHardyZNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := tru
   let Cmul : RNear ← withPhase "RS: fourth root term" do
     let root ← withPhase "RS: 4th root inv"
       (mkInvImageNear (← mkSqrtImageNear sqrtT D) D)
-    let heQ := mkApp2 (mkConst ``rpow_neg_quarter_mk) T.x
-      (mkAppN (mkConst ``t_div_two_pi_nonneg) #[tE, natLitShared tn, natLitShared td, htE])
+    let heQ := mkApp2 (mkConst ``rpow_neg_quarter_mk.raw) T.x
+      (mkAppN (mkConst ``t_div_two_pi_nonneg.raw) #[tE, natLitShared tn, natLitShared td, htE])
     let root ← withPhase "RS: rename 1/⁴√(t/(2π))" (ofEqNearHe (← lemmaLhs heQ) heQ root)
     let sgn ← withPhase "RS : sign" do
       if ν % 2 == 0 then
-        let he := mkApp2 (mkConst ``neg_one_pow_even_mk) (natLitShared ν) reflBoolTrue
+        let he := mkApp2 (mkConst ``neg_one_pow_even_mk.raw) (natLitShared ν) reflBoolTrue
         ofEqNearHe (← lemmaLhs he) he (← mkRatConstNear 1)
       else
-        let he := mkApp2 (mkConst ``neg_one_pow_odd_mk) (natLitShared ν) reflBoolTrue
+        let he := mkApp2 (mkConst ``neg_one_pow_odd_mk.raw) (natLitShared ν) reflBoolTrue
         ofEqNearHe (← lemmaLhs he) he (← mkRatConstNear (-1))
     (mulNear sgn root)
   let C₀ : RNear ← withPhase "RS : zero order term" do
@@ -310,13 +312,13 @@ meta def mkHardyZNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := tru
     let den_in ← mulNear twoPi p
     let d ← mkCosImageNear den_in D
     let raw ← mulNear (← mkInvSignedNear d D) n
-    let he := mkApp2 (mkConst ``correction_mk) p.x
-      (mkAppN (mkConst ``cos_two_pi_p_ne_zero_mk)
+    let he := mkApp2 (mkConst ``correction_mk.raw) p.x
+      (mkAppN (mkConst ``cos_two_pi_p_ne_zero_mk.raw)
       #[tE, natLitShared tn, natLitShared td, natLitShared ν, htE, reflBoolTrue, reflBoolTrue, hν])
     ofEqNearHe (← lemmaLhs he) he raw
   unless withC₁ do
     return ← withPhase "RS: assemble" do
-      let heZ := mkAppN (mkConst ``hardyZApproximantRS₀_eq) #[tE, natLitShared ν, hν]
+      let heZ := mkAppN (mkConst ``hardyZApproximantRS₀_eq.raw) #[tE, natLitShared ν, hν]
       ofEqNearHe (← lemmaLhs heZ) heZ (← subNear S (← mulNear Cmul C₀))
   let C₁ : RNear ← withPhase "RS: first order term" do
     let bits := c1ExtraBits tn td ν
@@ -345,7 +347,7 @@ meta def mkHardyZNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := tru
     let twoPiP ← mulNear twoPi₁ p
     let C ← mkCosImageNear twoPiP D₁
     let heC :=
-        mkAppN (mkConst ``cos_two_pi_p_ne_zero_mk) #[tE, natLitShared tn, natLitShared td,
+        mkAppN (mkConst ``cos_two_pi_p_ne_zero_mk.raw) #[tE, natLitShared tn, natLitShared td,
                                                             natLitShared ν, htE, reflBoolTrue,
                                                             reflBoolTrue, hν]
     let S ← mkSinImageNear twoPiP D₁
@@ -358,30 +360,30 @@ meta def mkHardyZNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := tru
     let C''' ← mulNear eightPiCube₁ S
     let invC ← mkInvSignedNear C D₁
     let Ψ ← mulNear invC R₀
-    let heΨ := mkAppN (mkConst ``correction_mk) #[p.x, heC]
+    let heΨ := mkAppN (mkConst ``correction_mk.raw) #[p.x, heC]
     let Ψ ← ofEqNearHe (← lemmaLhs heΨ) heΨ Ψ
     let Ψ' ← mulNear invC (← subNear R₁ (← mulNear C' Ψ))
-    let heΨ' := mkAppN (mkConst ``deriv_correction_mk) #[p.x, heC]
+    let heΨ' := mkAppN (mkConst ``deriv_correction_mk.raw) #[p.x, heC]
     let Ψ' ← ofEqNearHe (← lemmaLhs heΨ') heΨ' Ψ'
     let Ψ'' ← mulNear invC
       (← subNear (← subNear R₂ (← mulNear (← mulNear (← mkConstNear 2 1) C') Ψ'))
         (← mulNear C'' Ψ))
-    let heΨ'' := mkAppN (mkConst ``iteratedDeriv_two_correction_mk) #[p.x, heC]
+    let heΨ'' := mkAppN (mkConst ``iteratedDeriv_two_correction_mk.raw) #[p.x, heC]
     let Ψ'' ← ofEqNearHe (← lemmaLhs heΨ'') heΨ'' Ψ''
     let Ψ''' ← mulNear invC
       (← subNear
         (← subNear (← subNear R₃ (← mulNear (← mulNear (← mkConstNear 3 1) C') Ψ''))
           (← mulNear (← mulNear (← mkConstNear 3 1) C'') Ψ'))
         (← mulNear C''' Ψ))
-    let heΨ''' := mkAppN (mkConst ``iteratedDeriv_three_correction_mk) #[p.x, heC]
+    let heΨ''' := mkAppN (mkConst ``iteratedDeriv_three_correction_mk.raw) #[p.x, heC]
     let Ψ''' ← ofEqNearHe (← lemmaLhs heΨ''') heΨ''' Ψ'''
     let inv96PiSq₁ ← sealedConst "(96π²)⁻¹" D₁
       (mkInvImageNear (← mulNear (← mkConstNear 96 1) piSq₁) D₁)
     let C₁ ← negNear (← mulNear Ψ''' inv96PiSq₁)
-    let heC₁ := mkApp (mkConst ``correctionLinear_mk) p.x
+    let heC₁ := mkApp (mkConst ``correctionLinear_mk.raw) p.x
     ofEqNearHe (← lemmaLhs heC₁) heC₁ C₁
   withPhase "RS: assemble" do
-    let heZ := mkAppN (mkConst ``hardyZApproximantRS_eq) #[tE, natLitShared ν, hν]
+    let heZ := mkAppN (mkConst ``hardyZApproximantRS_eq.raw) #[tE, natLitShared ν, hν]
     ofEqNearHe (← lemmaLhs heZ) heZ
       (← subNear S (← mulNear Cmul (← addNear C₀ (← mulNear C₁ (← mkInvImageNear sqrtT D)))))
 
@@ -415,7 +417,8 @@ meta def mkErrStrongNamedRS (tE htE : Expr) (tn td D : ℕ) (withC₁ : Bool := 
       addNear err (← mulNear (← mkConstNear 13 10)
         (← mkInvImageNear (← mulNear (← mulNear q q) q) D))
   let herr :=
-      mkAppN (mkConst (if withC₁ then ``hardyZErrorBoundRS_mk else ``hardyZErrorBoundRS₀_mk))
+      mkAppN (mkConst
+        (if withC₁ then ``hardyZErrorBoundRS_mk.raw else ``hardyZErrorBoundRS₀_mk.raw))
     #[tE, natLitShared tn, natLitShared td, htE, reflBoolTrue, reflBoolTrue]
   ofEqNearHe (← lemmaLhs herr) herr err
 
@@ -531,8 +534,8 @@ meta def hardyErrOkSiteRS (s : HardyZSiteRS) (bnd : Expr) (D? : Option ℕ := no
       let heLo ← ofEqNearAt bndLo (mkReflR rLo.x) rLo
       if normGtMarginOk hx heLo then
         let hsE := mkApp2 (Expr.const ``Eq.refl [1]) (mkConst ``Real) sE
-        return mkAppN (mkConst (if withC₁ then ``norm_gt_hardyZErrorBoundRS_of_le
-            else ``norm_gt_hardyZErrorBoundRS₀_of_le))
+        return mkAppN (mkConst (if withC₁ then ``norm_gt_hardyZErrorBoundRS_of_le.raw
+            else ``norm_gt_hardyZErrorBoundRS₀_of_le.raw))
           #[s.x, sE, s.tE, natLitShared sn, natLitShared sd, natLitShared s.tn, natLitShared s.td,
             hsE, s.htE, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue,
             mkNormGtOfIsNear s.x bndLo hx heLo]

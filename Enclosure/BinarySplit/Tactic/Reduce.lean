@@ -71,8 +71,8 @@ meta def mkTrigReduce (a b D : ℕ) : MetaM (Array Nat × Array Expr) := do
   let rcvE := mkCastDivR u v
   -- One centre identity per quadrant, each stating the multiplier as `4·qq + j` for its own `j`,
   -- the shape the quadrant lemma's `hrc` binder carries.
-  let argLemma := #[``sin_reduce_arg_pos_rat_q0, ``sin_reduce_arg_pos_rat_q1,
-    ``sin_reduce_arg_pos_rat_q2, ``sin_reduce_arg_pos_rat_q3][j]!
+  let argLemma := #[``sin_reduce_arg_pos_rat_q0.raw, ``sin_reduce_arg_pos_rat_q1.raw,
+    ``sin_reduce_arg_pos_rat_q2.raw, ``sin_reduce_arg_pos_rat_q3.raw][j]!
   let hrc := mkAppN (Lean.mkConst argLemma)
     #[natLitShared a, natLitShared b, natLitShared Pc, natLitShared Q, natLitShared qq,
       natLitShared u, natLitShared v,
@@ -105,7 +105,7 @@ meta def mkTrigPosReduced (forCos : Bool) (a b D : ℕ) : MetaM (Expr × Bool ×
     if vr < v then do
       let ur : ℕ := u * vr / v
       let (hin, ineg, icn, Qd) ← if innerIsCos then mkCosPos ur vr Din else mkSinPos ur vr Din
-      let roundName := if innerIsCos then ``cos_arg_round else ``sin_arg_round
+      let roundName := if innerIsCos then ``cos_arg_round.raw else ``sin_arg_round.raw
       let pf := mkAppN (Lean.mkConst roundName)
         #[toExpr ineg, natLitShared icn, natLitShared Qd,
           natLitShared u, natLitShared v, natLitShared ur, natLitShared vr,
@@ -113,8 +113,10 @@ meta def mkTrigPosReduced (forCos : Bool) (a b D : ℕ) : MetaM (Expr × Bool ×
       pure (pf, ineg, icn, Qd)
     else
       if innerIsCos then mkCosPos u v Dp else mkSinPos u v Dp
-  let quadName := if forCos then #[``cos_reduce0, ``cos_reduce1, ``cos_reduce2, ``cos_reduce3][j]!
-    else #[``sin_reduce0, ``sin_reduce1, ``sin_reduce2, ``sin_reduce3][j]!
+  let quadName :=
+    if forCos then
+      #[``cos_reduce0.raw, ``cos_reduce1.raw, ``cos_reduce2.raw, ``cos_reduce3.raw][j]!
+    else #[``sin_reduce0.raw, ``sin_reduce1.raw, ``sin_reduce2.raw, ``sin_reduce3.raw][j]!
   let flips := if forCos then (j == 1 || j == 2) else (j == 2 || j == 3)
   let cert :=
       mkAppN (Lean.mkConst quadName) #[xE, rcvE, natLitShared Pc, natLitShared Q, toExpr ineg,

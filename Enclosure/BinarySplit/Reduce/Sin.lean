@@ -32,23 +32,15 @@ difference is absorbed into the radius (`sin` and `cos` are 1-Lipschitz). -/
 
 /-- Side conditions of `cos_arg_round`/`sin_arg_round`: positive denominators, `u'/v' ≤ u/v` so the
 `ℕ` subtraction is the true difference, and `|u/v − u'/v'| + 1/Dp ≤ 1/D` cleared of denominators. -/
-def argRoundOk (u v u' v' Dp D : ℕ) : Bool :=
-  Nat.beq
-    (Nat.add (Nat.sub (nat_lit 1) v)
-    (Nat.add (Nat.sub (nat_lit 1) v')
-    (Nat.add (Nat.sub (nat_lit 1) Dp)
-    (Nat.add (Nat.sub (nat_lit 1) D)
-    (Nat.add (Nat.sub (u'.mul v) (u.mul v'))
-             (Nat.sub (Nat.add (Nat.mul (D.mul Dp) (Nat.sub (u.mul v') (u'.mul v)))
-                               (Nat.mul D (v.mul v')))
-                      (Nat.mul Dp (v.mul v'))))))))
-    (nat_lit 0)
+@[kernel_reduce] def argRoundOk (u v u' v' Dp D : ℕ) : Bool :=
+  (1 - v) + ((1 - v') + ((1 - Dp) + ((1 - D) + ((u' * v - u * v')
+    + (D * Dp * (u * v' - u' * v) + D * (v * v') - Dp * (v * v')))))) == 0
 
 /-- Unpack `argRoundOk` into the six conditions. -/
 private theorem argRoundOk_parts {u v u' v' Dp D : ℕ} (hs : argRoundOk u v u' v' Dp D = true) :
     1 ≤ v ∧ 1 ≤ v' ∧ 1 ≤ Dp ∧ 1 ≤ D ∧ u' * v ≤ u * v' ∧
       D * Dp * (u * v' - u' * v) + D * (v * v') ≤ Dp * (v * v') := by
-  simp only [argRoundOk, Nat.beq_eq, Nat.add_eq, Nat.mul_eq, Nat.sub_eq] at hs
+  simp only [argRoundOk, beq_iff_eq] at hs
   obtain ⟨z1, hs⟩ := Nat.add_eq_zero_iff.mp hs
   obtain ⟨z2, hs⟩ := Nat.add_eq_zero_iff.mp hs
   obtain ⟨z3, hs⟩ := Nat.add_eq_zero_iff.mp hs
@@ -95,7 +87,7 @@ private theorem arg_round_bound {u v u' v' Dp D : ℕ}
 
 /-- `cos` at a rounded argument: the series is evaluated at `u'/v'` and the difference from `u/v`
 is absorbed into the radius. -/
-theorem cos_arg_round {n : Bool} {cn cd : ℕ} (u v u' v' Dp D : ℕ)
+@[kernel_reduce] theorem cos_arg_round {n : Bool} {cn cd : ℕ} (u v u' v' Dp D : ℕ)
     (h : Real.IsNear (Real.cos ((u' : ℝ) / v')) n cn cd 1 Dp)
     (hs : argRoundOk u v u' v' Dp D = true) :
     Real.IsNear (Real.cos ((u : ℝ) / v)) n cn cd 1 D := by
@@ -116,7 +108,7 @@ theorem cos_arg_round {n : Bool} {cn cd : ℕ} (u v u' v' Dp D : ℕ)
 
 /-- `sin` at a rounded argument: the series is evaluated at `u'/v'` and the difference from `u/v`
 is absorbed into the radius. -/
-theorem sin_arg_round {n : Bool} {cn cd : ℕ} (u v u' v' Dp D : ℕ)
+@[kernel_reduce] theorem sin_arg_round {n : Bool} {cn cd : ℕ} (u v u' v' Dp D : ℕ)
     (h : Real.IsNear (Real.sin ((u' : ℝ) / v')) n cn cd 1 Dp)
     (hs : argRoundOk u v u' v' Dp D = true) :
     Real.IsNear (Real.sin ((u : ℝ) / v)) n cn cd 1 D := by
@@ -195,13 +187,12 @@ theorem reduce_step_val (F x r rcv Pr val : ℝ) (k E Dp D : ℕ) (ε : ℝ) (g 
     (hrc : rcv = x - (k : ℝ) * (Pr / 2))
     (hpi : |Real.pi - Pr| ≤ 1 / (E : ℝ))
     (hinner : |g rcv - val| ≤ 1 / (Dp : ℝ))
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : (((k.mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : k * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     |F - ε * val| ≤ 1 / (D : ℝ) := by
-  simp only [Nat.ble_eq, Nat.add_eq, Nat.mul_eq] at htot
-  have hEr : (0 : ℝ) < E := pos_real_of_ble hE
-  have hDpr : (0 : ℝ) < Dp := pos_real_of_ble hDp
-  have hDr : (0 : ℝ) < D := pos_real_of_ble hD
+  have hEr : (0 : ℝ) < E := Nat.cast_pos.mpr hE
+  have hDpr : (0 : ℝ) < Dp := Nat.cast_pos.mpr hDp
+  have hDr : (0 : ℝ) < D := Nat.cast_pos.mpr hD
   have hB : |r - rcv| ≤ (k : ℝ) / (2 * E) := by
     rw [hr, hrc]
     have e : (x - (k : ℝ) * (π / 2)) - (x - (k : ℝ) * (Pr / 2)) = (k : ℝ) * (Pr / 2 - π / 2) := by
@@ -234,8 +225,8 @@ theorem reduce_quad_val (F x rcv : ℝ) (g : ℝ → ℝ) (ε : ℝ) (Pc PQ : �
     (hrc : rcv = x - (k : ℝ) * (sfrac false Pc PQ / 2))
     (hpi : Real.IsNear Real.pi false Pc PQ 1 E)
     (hinner : Real.IsNear (g rcv) ineg icn Qd 1 Dp)
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : (((k.mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : k * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     Real.IsNear F oneg icn Qd 1 D := by
   rw [Real.IsNear, sfrac_false_div, Nat.cast_one] at hpi
   rw [← sfrac_false_div Pc PQ] at hpi
@@ -271,13 +262,12 @@ theorem cos_quad3 (r : ℝ) (q : ℤ) :
 /-! ### The `sin` and `cos` reduction lemmas -/
 
 /-- Quadrant `k ≡ 0`: in-range `g = sin`, sign `ε = +1`. -/
-theorem sin_reduce0 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
+@[kernel_reduce] theorem sin_reduce0 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
     (hrc : rcv = x - ((4 * qq : ℕ) : ℝ) * (sfrac false Pc PQ / 2))
     (hpi : Real.IsNear Real.pi false Pc PQ 1 E)
     (hinner : Real.IsNear (Real.sin rcv) ineg icn Qd 1 Dp)
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : ((((Nat.mul 4 qq).mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble
-      ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : 4 * qq * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     Real.IsNear (Real.sin x) ineg icn Qd 1 D :=
   reduce_quad_val (Real.sin x) x rcv Real.sin 1 Pc PQ ineg ineg icn Qd (4 * qq) E Dp D abs_one
     (by rw [one_mul, ← sin_quad0 (x - ((4 * qq : ℕ) : ℝ) * (π / 2)) (qq : ℤ)]
@@ -285,13 +275,12 @@ theorem sin_reduce0 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D 
     Real.abs_sin_sub_sin_le (one_mul _).symm hrc hpi hinner hE hDp hD htot
 
 /-- Quadrant `k ≡ 1`: in-range `g = cos`, sign `ε = +1`. -/
-theorem sin_reduce1 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
+@[kernel_reduce] theorem sin_reduce1 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
     (hrc : rcv = x - ((4 * qq + 1 : ℕ) : ℝ) * (sfrac false Pc PQ / 2))
     (hpi : Real.IsNear Real.pi false Pc PQ 1 E)
     (hinner : Real.IsNear (Real.cos rcv) ineg icn Qd 1 Dp)
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : (((((Nat.mul 4 qq).succ).mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble
-      ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : (4 * qq + 1) * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     Real.IsNear (Real.sin x) ineg icn Qd 1 D :=
   reduce_quad_val (Real.sin x) x rcv Real.cos 1 Pc PQ ineg ineg icn Qd (4 * qq + 1) E Dp D abs_one
     (by rw [one_mul, ← sin_quad1 (x - ((4 * qq + 1 : ℕ) : ℝ) * (π / 2)) (qq : ℤ)]
@@ -299,13 +288,12 @@ theorem sin_reduce1 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D 
     Real.abs_cos_sub_cos_le (one_mul _).symm hrc hpi hinner hE hDp hD htot
 
 /-- Quadrant `k ≡ 2`: in-range `g = sin`, sign `ε = −1` (the in-range centre's sign flips). -/
-theorem sin_reduce2 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
+@[kernel_reduce] theorem sin_reduce2 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
     (hrc : rcv = x - ((4 * qq + 2 : ℕ) : ℝ) * (sfrac false Pc PQ / 2))
     (hpi : Real.IsNear Real.pi false Pc PQ 1 E)
     (hinner : Real.IsNear (Real.sin rcv) ineg icn Qd 1 Dp)
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : (((((Nat.mul 4 qq).add 2).mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble
-      ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : (4 * qq + 2) * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     Real.IsNear (Real.sin x) (!ineg) icn Qd 1 D :=
   reduce_quad_val (Real.sin x) x rcv Real.sin (-1) Pc PQ ineg (!ineg) icn Qd (4 * qq + 2) E Dp D
     ((abs_neg 1).trans abs_one)
@@ -315,13 +303,12 @@ theorem sin_reduce2 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D 
     hrc hpi hinner hE hDp hD htot
 
 /-- Quadrant `k ≡ 3`: in-range `g = cos`, sign `ε = −1` (the in-range centre's sign flips). -/
-theorem sin_reduce3 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
+@[kernel_reduce] theorem sin_reduce3 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
     (hrc : rcv = x - ((4 * qq + 3 : ℕ) : ℝ) * (sfrac false Pc PQ / 2))
     (hpi : Real.IsNear Real.pi false Pc PQ 1 E)
     (hinner : Real.IsNear (Real.cos rcv) ineg icn Qd 1 Dp)
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : (((((Nat.mul 4 qq).add 3).mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble
-      ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : (4 * qq + 3) * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     Real.IsNear (Real.sin x) (!ineg) icn Qd 1 D :=
   reduce_quad_val (Real.sin x) x rcv Real.cos (-1) Pc PQ ineg (!ineg) icn Qd (4 * qq + 3) E Dp D
     ((abs_neg 1).trans abs_one)
@@ -331,13 +318,12 @@ theorem sin_reduce3 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D 
     hrc hpi hinner hE hDp hD htot
 
 /-- Quadrant `k ≡ 0` for `cos`: in-range `g = cos`, sign `ε = +1`. -/
-theorem cos_reduce0 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
+@[kernel_reduce] theorem cos_reduce0 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
     (hrc : rcv = x - ((4 * qq : ℕ) : ℝ) * (sfrac false Pc PQ / 2))
     (hpi : Real.IsNear Real.pi false Pc PQ 1 E)
     (hinner : Real.IsNear (Real.cos rcv) ineg icn Qd 1 Dp)
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : ((((Nat.mul 4 qq).mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble
-      ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : 4 * qq * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     Real.IsNear (Real.cos x) ineg icn Qd 1 D :=
   reduce_quad_val (Real.cos x) x rcv Real.cos 1 Pc PQ ineg ineg icn Qd (4 * qq) E Dp D abs_one
     (by rw [one_mul, ← cos_quad0 (x - ((4 * qq : ℕ) : ℝ) * (π / 2)) (qq : ℤ)]
@@ -345,13 +331,12 @@ theorem cos_reduce0 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D 
     Real.abs_cos_sub_cos_le (one_mul _).symm hrc hpi hinner hE hDp hD htot
 
 /-- Quadrant `k ≡ 1` for `cos`: in-range `g = sin`, sign `ε = −1`. -/
-theorem cos_reduce1 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
+@[kernel_reduce] theorem cos_reduce1 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
     (hrc : rcv = x - ((4 * qq + 1 : ℕ) : ℝ) * (sfrac false Pc PQ / 2))
     (hpi : Real.IsNear Real.pi false Pc PQ 1 E)
     (hinner : Real.IsNear (Real.sin rcv) ineg icn Qd 1 Dp)
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : (((((Nat.mul 4 qq).succ).mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble
-      ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : (4 * qq + 1) * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     Real.IsNear (Real.cos x) (!ineg) icn Qd 1 D :=
   reduce_quad_val (Real.cos x) x rcv Real.sin (-1) Pc PQ ineg (!ineg) icn Qd (4 * qq + 1) E Dp D
     ((abs_neg 1).trans abs_one)
@@ -361,13 +346,12 @@ theorem cos_reduce1 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D 
     hrc hpi hinner hE hDp hD htot
 
 /-- Quadrant `k ≡ 2` for `cos`: in-range `g = cos`, sign `ε = −1`. -/
-theorem cos_reduce2 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
+@[kernel_reduce] theorem cos_reduce2 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
     (hrc : rcv = x - ((4 * qq + 2 : ℕ) : ℝ) * (sfrac false Pc PQ / 2))
     (hpi : Real.IsNear Real.pi false Pc PQ 1 E)
     (hinner : Real.IsNear (Real.cos rcv) ineg icn Qd 1 Dp)
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : (((((Nat.mul 4 qq).add 2).mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble
-      ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : (4 * qq + 2) * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     Real.IsNear (Real.cos x) (!ineg) icn Qd 1 D :=
   reduce_quad_val (Real.cos x) x rcv Real.cos (-1) Pc PQ ineg (!ineg) icn Qd (4 * qq + 2) E Dp D
     ((abs_neg 1).trans abs_one)
@@ -377,13 +361,12 @@ theorem cos_reduce2 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D 
     hrc hpi hinner hE hDp hD htot
 
 /-- Quadrant `k ≡ 3` for `cos`: in-range `g = sin`, sign `ε = +1`. -/
-theorem cos_reduce3 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
+@[kernel_reduce] theorem cos_reduce3 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D : ℕ)
     (hrc : rcv = x - ((4 * qq + 3 : ℕ) : ℝ) * (sfrac false Pc PQ / 2))
     (hpi : Real.IsNear Real.pi false Pc PQ 1 E)
     (hinner : Real.IsNear (Real.sin rcv) ineg icn Qd 1 Dp)
-    (hE : Nat.ble 1 E) (hDp : Nat.ble 1 Dp) (hD : Nat.ble 1 D)
-    (htot : (((((Nat.mul 4 qq).add 3).mul D).mul Dp).add ((Nat.mul 2 E).mul D)).ble
-      ((Nat.mul 2 E).mul Dp)) :
+    (hE : 1 ≤ E) (hDp : 1 ≤ Dp) (hD : 1 ≤ D)
+    (htot : (4 * qq + 3) * D * Dp + 2 * E * D ≤ 2 * E * Dp) :
     Real.IsNear (Real.cos x) ineg icn Qd 1 D :=
   reduce_quad_val (Real.cos x) x rcv Real.sin 1 Pc PQ ineg ineg icn Qd (4 * qq + 3) E Dp D
     abs_one
@@ -394,14 +377,13 @@ theorem cos_reduce3 (x rcv : ℝ) (Pc PQ : ℕ) (ineg : Bool) (icn Qd qq E Dp D 
 /-- The rational centre identity: with `v = 2·b·PQ` and the `ℕ` link `2·a·PQ = u + k·(b·Pc)`, the
 rational `u/v` equals `a/b − k·(Pr/2)` for `Pr = sfrac false Pc PQ`. -/
 theorem sin_reduce_arg_pos_rat (a b Pc PQ k u v : ℕ)
-    (hlink : ((Nat.mul 2 a).mul PQ).beq (u.add (k.mul (b.mul Pc))))
-    (hv : ((Nat.mul 2 b).mul PQ).beq v) (hQ : Nat.ble 1 PQ) (hb : Nat.ble 1 b) :
+    (hlink : 2 * a * PQ = u + k * (b * Pc))
+    (hv : 2 * b * PQ = v) (hQ : 1 ≤ PQ) (hb : 1 ≤ b) :
     ((u : ℝ) / (v : ℝ)) = ((a : ℝ) / (b : ℝ)) - (k : ℝ) * (sfrac false Pc PQ / 2) := by
-  simp only [Nat.beq_eq, Nat.add_eq, Nat.mul_eq] at hlink hv
   subst hv
   rw [sfrac_false_div]
-  have hQr : (0 : ℝ) < PQ := pos_real_of_ble hQ
-  have hbr : (0 : ℝ) < b := pos_real_of_ble hb
+  have hQr : (0 : ℝ) < PQ := Nat.cast_pos.mpr hQ
+  have hbr : (0 : ℝ) < b := Nat.cast_pos.mpr hb
   have hlinkR : (2 * a * PQ : ℝ) = (u + k * (b * Pc) : ℝ) := by exact_mod_cast hlink
   push_cast
   field_simp
@@ -413,29 +395,29 @@ theorem sin_reduce_arg_pos_rat (a b Pc PQ k u v : ℕ)
 `sin_reduce_arg_pos_rat` with the multiplier stated as `4·qq + j`, the shape each quadrant lemma
 expects, so the kernel need not reconcile it with a single `k` at every reduction. -/
 
-theorem sin_reduce_arg_pos_rat_q0 (a b Pc PQ qq u v : ℕ)
-    (hlink : ((Nat.mul 2 a).mul PQ).beq (u.add ((Nat.mul 4 qq).mul (b.mul Pc))))
-    (hv : ((Nat.mul 2 b).mul PQ).beq v) (hQ : Nat.ble 1 PQ) (hb : Nat.ble 1 b) :
+@[kernel_reduce] theorem sin_reduce_arg_pos_rat_q0 (a b Pc PQ qq u v : ℕ)
+    (hlink : 2 * a * PQ = u + 4 * qq * (b * Pc))
+    (hv : 2 * b * PQ = v) (hQ : 1 ≤ PQ) (hb : 1 ≤ b) :
     ((u : ℝ) / (v : ℝ)) = ((a : ℝ) / (b : ℝ)) - ((4 * qq : ℕ) : ℝ) * (sfrac false Pc PQ / 2) := by
   simpa using sin_reduce_arg_pos_rat a b Pc PQ (4 * qq) u v hlink hv hQ hb
 
-theorem sin_reduce_arg_pos_rat_q1 (a b Pc PQ qq u v : ℕ)
-    (hlink : ((Nat.mul 2 a).mul PQ).beq (u.add ((Nat.add (Nat.mul 4 qq) 1).mul (b.mul Pc))))
-    (hv : ((Nat.mul 2 b).mul PQ).beq v) (hQ : Nat.ble 1 PQ) (hb : Nat.ble 1 b) :
+@[kernel_reduce] theorem sin_reduce_arg_pos_rat_q1 (a b Pc PQ qq u v : ℕ)
+    (hlink : 2 * a * PQ = u + (4 * qq + 1) * (b * Pc))
+    (hv : 2 * b * PQ = v) (hQ : 1 ≤ PQ) (hb : 1 ≤ b) :
     ((u : ℝ) / (v : ℝ)) = ((a : ℝ) / (b : ℝ))
       - ((4 * qq + 1 : ℕ) : ℝ) * (sfrac false Pc PQ / 2) := by
   simpa using sin_reduce_arg_pos_rat a b Pc PQ (4 * qq + 1) u v hlink hv hQ hb
 
-theorem sin_reduce_arg_pos_rat_q2 (a b Pc PQ qq u v : ℕ)
-    (hlink : ((Nat.mul 2 a).mul PQ).beq (u.add ((Nat.add (Nat.mul 4 qq) 2).mul (b.mul Pc))))
-    (hv : ((Nat.mul 2 b).mul PQ).beq v) (hQ : Nat.ble 1 PQ) (hb : Nat.ble 1 b) :
+@[kernel_reduce] theorem sin_reduce_arg_pos_rat_q2 (a b Pc PQ qq u v : ℕ)
+    (hlink : 2 * a * PQ = u + (4 * qq + 2) * (b * Pc))
+    (hv : 2 * b * PQ = v) (hQ : 1 ≤ PQ) (hb : 1 ≤ b) :
     ((u : ℝ) / (v : ℝ)) = ((a : ℝ) / (b : ℝ))
       - ((4 * qq + 2 : ℕ) : ℝ) * (sfrac false Pc PQ / 2) := by
   simpa using sin_reduce_arg_pos_rat a b Pc PQ (4 * qq + 2) u v hlink hv hQ hb
 
-theorem sin_reduce_arg_pos_rat_q3 (a b Pc PQ qq u v : ℕ)
-    (hlink : ((Nat.mul 2 a).mul PQ).beq (u.add ((Nat.add (Nat.mul 4 qq) 3).mul (b.mul Pc))))
-    (hv : ((Nat.mul 2 b).mul PQ).beq v) (hQ : Nat.ble 1 PQ) (hb : Nat.ble 1 b) :
+@[kernel_reduce] theorem sin_reduce_arg_pos_rat_q3 (a b Pc PQ qq u v : ℕ)
+    (hlink : 2 * a * PQ = u + (4 * qq + 3) * (b * Pc))
+    (hv : 2 * b * PQ = v) (hQ : 1 ≤ PQ) (hb : 1 ≤ b) :
     ((u : ℝ) / (v : ℝ)) = ((a : ℝ) / (b : ℝ))
       - ((4 * qq + 3 : ℕ) : ℝ) * (sfrac false Pc PQ / 2) := by
   simpa using sin_reduce_arg_pos_rat a b Pc PQ (4 * qq + 3) u v hlink hv hQ hb

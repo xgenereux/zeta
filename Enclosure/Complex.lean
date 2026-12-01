@@ -95,91 +95,55 @@ theorem Complex.IsNear.mul {z w : ℂ}
 /-! ### Paired-input combine lemmas
 
 The `*LitP` variants consume the paired proofs `h1`/`h2` directly, carrying both components'
-literal-output conditions in one application. Sign conditions use the raw `Bool.rec` forms
-`numPosC`/`numNegC`. -/
-
-/-- `numPos` spelled as a raw `Bool.rec`, so the kernel reduces it without `cond`/`Bool.casesOn`
-wrappers. -/
-def numPosC (neg : Bool) (cn : ℕ) : ℕ := @Bool.rec (fun _ => ℕ) cn 0 neg
-
-/-- `numNeg` in raw `Bool.rec` form; see `numPosC`. -/
-def numNegC (neg : Bool) (cn : ℕ) : ℕ := @Bool.rec (fun _ => ℕ) 0 cn neg
-
-theorem numPosC_eq (neg : Bool) (cn : ℕ) : numPosC neg cn = numPos neg cn := by
-  cases neg <;> rfl
-
-theorem numNegC_eq (neg : Bool) (cn : ℕ) : numNegC neg cn = numNeg neg cn := by
-  cases neg <;> rfl
+literal-output conditions in one application. -/
 
 /-- Paired addition with literal outputs: `Real.IsNear.addLit` on both components. Suffix `r`/`i`
 marks the real/imaginary component. -/
-theorem Complex.IsNear.addLitP {z w : ℂ}
+@[kernel_reduce] theorem Complex.IsNear.addLitP {z w : ℂ}
     {nxr : Bool} {cnxr cdxr rnxr rdxr : ℕ} {nxi : Bool} {cnxi cdxi rnxi rdxi : ℕ}
     {nyr : Bool} {cnyr cdyr rnyr rdyr : ℕ} {nyi : Bool} {cnyi cdyi rnyi rdyi : ℕ}
     {nRr : Bool} {cnRr cnRr' cdRr' rnRr' rdRr' : ℕ}
     {nRi : Bool} {cnRi cnRi' cdRi' rnRi' rdRi' : ℕ}
     (h1 : Complex.IsNear z nxr cnxr cdxr rnxr rdxr nxi cnxi cdxi rnxi rdxi)
     (h2 : Complex.IsNear w nyr cnyr cdyr rnyr rdyr nyi cnyi cdyi rnyi rdyi)
-    (hcdxr : Nat.ble (nat_lit 1) cdxr) (hcdyr : Nat.ble (nat_lit 1) cdyr)
-    (hrdxr : Nat.ble (nat_lit 1) rdxr) (hrdyr : Nat.ble (nat_lit 1) rdyr)
-    (hnumr : Nat.beq
-      (((numPosC nRr cnRr).add ((numNegC nxr cnxr).mul cdyr)).add
-        ((numNegC nyr cnyr).mul cdxr))
-      (((numNegC nRr cnRr).add ((numPosC nxr cnxr).mul cdyr)).add
-        ((numPosC nyr cnyr).mul cdxr)))
-    (hcdRr' : Nat.ble (nat_lit 1) cdRr') (hrdRr' : Nat.ble (nat_lit 1) rdRr')
-    (hcr : Nat.beq (cnRr.mul cdRr') (cnRr'.mul (cdxr.mul cdyr)))
-    (hrr : Nat.ble (((rnxr.mul rdyr).add (rnyr.mul rdxr)).mul rdRr')
-      (rnRr'.mul (rdxr.mul rdyr)))
-    (hcdxi : Nat.ble (nat_lit 1) cdxi) (hcdyi : Nat.ble (nat_lit 1) cdyi)
-    (hrdxi : Nat.ble (nat_lit 1) rdxi) (hrdyi : Nat.ble (nat_lit 1) rdyi)
-    (hnumi : Nat.beq
-      (((numPosC nRi cnRi).add ((numNegC nxi cnxi).mul cdyi)).add
-        ((numNegC nyi cnyi).mul cdxi))
-      (((numNegC nRi cnRi).add ((numPosC nxi cnxi).mul cdyi)).add
-        ((numPosC nyi cnyi).mul cdxi)))
-    (hcdRi' : Nat.ble (nat_lit 1) cdRi') (hrdRi' : Nat.ble (nat_lit 1) rdRi')
-    (hci : Nat.beq (cnRi.mul cdRi') (cnRi'.mul (cdxi.mul cdyi)))
-    (hri : Nat.ble (((rnxi.mul rdyi).add (rnyi.mul rdxi)).mul rdRi')
-      (rnRi'.mul (rdxi.mul rdyi))) :
+    (hcdxr : 1 ≤ cdxr) (hcdyr : 1 ≤ cdyr) (hrdxr : 1 ≤ rdxr) (hrdyr : 1 ≤ rdyr)
+    (hnumr : numPos nRr cnRr + numNeg nxr cnxr * cdyr + numNeg nyr cnyr * cdxr
+      = numNeg nRr cnRr + numPos nxr cnxr * cdyr + numPos nyr cnyr * cdxr)
+    (hcdRr' : 1 ≤ cdRr') (hrdRr' : 1 ≤ rdRr')
+    (hcr : cnRr * cdRr' = cnRr' * (cdxr * cdyr))
+    (hrr : (rnxr * rdyr + rnyr * rdxr) * rdRr' ≤ rnRr' * (rdxr * rdyr))
+    (hcdxi : 1 ≤ cdxi) (hcdyi : 1 ≤ cdyi) (hrdxi : 1 ≤ rdxi) (hrdyi : 1 ≤ rdyi)
+    (hnumi : numPos nRi cnRi + numNeg nxi cnxi * cdyi + numNeg nyi cnyi * cdxi
+      = numNeg nRi cnRi + numPos nxi cnxi * cdyi + numPos nyi cnyi * cdxi)
+    (hcdRi' : 1 ≤ cdRi') (hrdRi' : 1 ≤ rdRi')
+    (hci : cnRi * cdRi' = cnRi' * (cdxi * cdyi))
+    (hri : (rnxi * rdyi + rnyi * rdxi) * rdRi' ≤ rnRi' * (rdxi * rdyi)) :
     Complex.IsNear (z + w) nRr cnRr' cdRr' rnRr' rdRr' nRi cnRi' cdRi' rnRi' rdRi' := by
-  simp only [numPosC_eq, numNegC_eq] at hnumr hnumi
   exact Complex.IsNear.add
     (Real.IsNear.addLit h1.1 h2.1 hcdxr hcdyr hrdxr hrdyr hnumr hcdRr' hrdRr' hcr hrr)
     (Real.IsNear.addLit h1.2 h2.2 hcdxi hcdyi hrdxi hrdyi hnumi hcdRi' hrdRi' hci hri)
 
 /-- Paired subtraction with literal outputs; see `Complex.IsNear.addLitP`. -/
-theorem Complex.IsNear.subLitP {z w : ℂ}
+@[kernel_reduce] theorem Complex.IsNear.subLitP {z w : ℂ}
     {nxr : Bool} {cnxr cdxr rnxr rdxr : ℕ} {nxi : Bool} {cnxi cdxi rnxi rdxi : ℕ}
     {nyr : Bool} {cnyr cdyr rnyr rdyr : ℕ} {nyi : Bool} {cnyi cdyi rnyi rdyi : ℕ}
     {nRr : Bool} {cnRr cnRr' cdRr' rnRr' rdRr' : ℕ}
     {nRi : Bool} {cnRi cnRi' cdRi' rnRi' rdRi' : ℕ}
     (h1 : Complex.IsNear z nxr cnxr cdxr rnxr rdxr nxi cnxi cdxi rnxi rdxi)
     (h2 : Complex.IsNear w nyr cnyr cdyr rnyr rdyr nyi cnyi cdyi rnyi rdyi)
-    (hcdxr : Nat.ble (nat_lit 1) cdxr) (hcdyr : Nat.ble (nat_lit 1) cdyr)
-    (hrdxr : Nat.ble (nat_lit 1) rdxr) (hrdyr : Nat.ble (nat_lit 1) rdyr)
-    (hnumr : Nat.beq
-      (((numPosC nRr cnRr).add ((numNegC nxr cnxr).mul cdyr)).add
-        ((numPosC nyr cnyr).mul cdxr))
-      (((numNegC nRr cnRr).add ((numPosC nxr cnxr).mul cdyr)).add
-        ((numNegC nyr cnyr).mul cdxr)))
-    (hcdRr' : Nat.ble (nat_lit 1) cdRr') (hrdRr' : Nat.ble (nat_lit 1) rdRr')
-    (hcr : Nat.beq (cnRr.mul cdRr') (cnRr'.mul (cdxr.mul cdyr)))
-    (hrr : Nat.ble (((rnxr.mul rdyr).add (rnyr.mul rdxr)).mul rdRr')
-      (rnRr'.mul (rdxr.mul rdyr)))
-    (hcdxi : Nat.ble (nat_lit 1) cdxi) (hcdyi : Nat.ble (nat_lit 1) cdyi)
-    (hrdxi : Nat.ble (nat_lit 1) rdxi) (hrdyi : Nat.ble (nat_lit 1) rdyi)
-    (hnumi : Nat.beq
-      (((numPosC nRi cnRi).add ((numNegC nxi cnxi).mul cdyi)).add
-        ((numPosC nyi cnyi).mul cdxi))
-      (((numNegC nRi cnRi).add ((numPosC nxi cnxi).mul cdyi)).add
-        ((numNegC nyi cnyi).mul cdxi)))
-    (hcdRi' : Nat.ble (nat_lit 1) cdRi') (hrdRi' : Nat.ble (nat_lit 1) rdRi')
-    (hci : Nat.beq (cnRi.mul cdRi') (cnRi'.mul (cdxi.mul cdyi)))
-    (hri : Nat.ble (((rnxi.mul rdyi).add (rnyi.mul rdxi)).mul rdRi')
-      (rnRi'.mul (rdxi.mul rdyi))) :
+    (hcdxr : 1 ≤ cdxr) (hcdyr : 1 ≤ cdyr) (hrdxr : 1 ≤ rdxr) (hrdyr : 1 ≤ rdyr)
+    (hnumr : numPos nRr cnRr + numNeg nxr cnxr * cdyr + numPos nyr cnyr * cdxr
+      = numNeg nRr cnRr + numPos nxr cnxr * cdyr + numNeg nyr cnyr * cdxr)
+    (hcdRr' : 1 ≤ cdRr') (hrdRr' : 1 ≤ rdRr')
+    (hcr : cnRr * cdRr' = cnRr' * (cdxr * cdyr))
+    (hrr : (rnxr * rdyr + rnyr * rdxr) * rdRr' ≤ rnRr' * (rdxr * rdyr))
+    (hcdxi : 1 ≤ cdxi) (hcdyi : 1 ≤ cdyi) (hrdxi : 1 ≤ rdxi) (hrdyi : 1 ≤ rdyi)
+    (hnumi : numPos nRi cnRi + numNeg nxi cnxi * cdyi + numPos nyi cnyi * cdxi
+      = numNeg nRi cnRi + numPos nxi cnxi * cdyi + numNeg nyi cnyi * cdxi)
+    (hcdRi' : 1 ≤ cdRi') (hrdRi' : 1 ≤ rdRi')
+    (hci : cnRi * cdRi' = cnRi' * (cdxi * cdyi))
+    (hri : (rnxi * rdyi + rnyi * rdxi) * rdRi' ≤ rnRi' * (rdxi * rdyi)) :
     Complex.IsNear (z - w) nRr cnRr' cdRr' rnRr' rdRr' nRi cnRi' cdRi' rnRi' rdRi' := by
-  simp only [numPosC_eq, numNegC_eq] at hnumr hnumi
   refine Complex.IsNear.sub
     (Real.IsNear.subLit h1.1 h2.1 hcdxr hcdyr hrdxr hrdyr ?_ hcdRr' hrdRr' hcr hrr)
     (Real.IsNear.subLit h1.2 h2.2 hcdxi hcdyi hrdxi hrdyi ?_ hcdRi' hrdRi' hci hri)
@@ -187,55 +151,43 @@ theorem Complex.IsNear.subLitP {z w : ℂ}
   · cases nyi <;> simpa [numPos, numNeg] using hnumi
 
 /-- Rectangle recentre: `Real.IsNear.recentre` on both components in one application. -/
-theorem Complex.IsNear.recentre2 {z : ℂ}
+@[kernel_reduce] theorem Complex.IsNear.recentre2 {z : ℂ}
     {rN : Bool} {rCn rCd rRn rRd : ℕ} {iN : Bool} {iCn iCd iRn iRd : ℕ}
     {rCn' rCd' rRn' rRd' iCn' iCd' iRn' iRd' : ℕ}
     (h : Complex.IsNear z rN rCn rCd rRn rRd iN iCn iCd iRn iRd)
-    (hrcd : Nat.ble (nat_lit 1) rCd) (hrcd' : Nat.ble (nat_lit 1) rCd') (hrrd : Nat.ble
-          (nat_lit 1) rRd)
-    (hrrd' : Nat.ble (nat_lit 1) rRd')
-    (hrfloor : Nat.ble (rCn'.mul rCd) (rCn.mul rCd'))
-    (hrrad : Nat.ble
-      (((rRn.mul (rCd.mul rCd')).add (((rCn.mul rCd').sub (rCn'.mul rCd)).mul rRd)).mul rRd')
-      (rRn'.mul (rRd.mul (rCd.mul rCd'))))
-    (hicd : Nat.ble (nat_lit 1) iCd) (hicd' : Nat.ble (nat_lit 1) iCd') (hird : Nat.ble
-          (nat_lit 1) iRd)
-    (hird' : Nat.ble (nat_lit 1) iRd')
-    (hifloor : Nat.ble (iCn'.mul iCd) (iCn.mul iCd'))
-    (hirad : Nat.ble
-      (((iRn.mul (iCd.mul iCd')).add (((iCn.mul iCd').sub (iCn'.mul iCd)).mul iRd)).mul iRd')
-      (iRn'.mul (iRd.mul (iCd.mul iCd')))) :
+    (hrcd : 1 ≤ rCd) (hrcd' : 1 ≤ rCd') (hrrd : 1 ≤ rRd) (hrrd' : 1 ≤ rRd')
+    (hrfloor : rCn' * rCd ≤ rCn * rCd')
+    (hrrad : (rRn * (rCd * rCd') + (rCn * rCd' - rCn' * rCd) * rRd) * rRd'
+      ≤ rRn' * (rRd * (rCd * rCd')))
+    (hicd : 1 ≤ iCd) (hicd' : 1 ≤ iCd') (hird : 1 ≤ iRd) (hird' : 1 ≤ iRd')
+    (hifloor : iCn' * iCd ≤ iCn * iCd')
+    (hirad : (iRn * (iCd * iCd') + (iCn * iCd' - iCn' * iCd) * iRd) * iRd'
+      ≤ iRn' * (iRd * (iCd * iCd'))) :
     Complex.IsNear z rN rCn' rCd' rRn' rRd' iN iCn' iCd' iRn' iRd' :=
   ⟨h.1.recentre hrcd hrcd' hrrd hrrd' hrfloor hrrad,
    h.2.recentre hicd hicd' hird hird' hifloor hirad⟩
 
 /-- One-sided rectangle recentre: round only the real component. -/
-theorem Complex.IsNear.recentreRe {z : ℂ}
+@[kernel_reduce] theorem Complex.IsNear.recentreRe {z : ℂ}
     {rN : Bool} {rCn rCd rRn rRd : ℕ} {iN : Bool} {iCn iCd iRn iRd : ℕ}
     {rCn' rCd' rRn' rRd' : ℕ}
     (h : Complex.IsNear z rN rCn rCd rRn rRd iN iCn iCd iRn iRd)
-    (hrcd : Nat.ble (nat_lit 1) rCd) (hrcd' : Nat.ble (nat_lit 1) rCd') (hrrd : Nat.ble
-          (nat_lit 1) rRd)
-    (hrrd' : Nat.ble (nat_lit 1) rRd')
-    (hrfloor : Nat.ble (rCn'.mul rCd) (rCn.mul rCd'))
-    (hrrad : Nat.ble
-      (((rRn.mul (rCd.mul rCd')).add (((rCn.mul rCd').sub (rCn'.mul rCd)).mul rRd)).mul rRd')
-      (rRn'.mul (rRd.mul (rCd.mul rCd')))) :
+    (hrcd : 1 ≤ rCd) (hrcd' : 1 ≤ rCd') (hrrd : 1 ≤ rRd) (hrrd' : 1 ≤ rRd')
+    (hrfloor : rCn' * rCd ≤ rCn * rCd')
+    (hrrad : (rRn * (rCd * rCd') + (rCn * rCd' - rCn' * rCd) * rRd) * rRd'
+      ≤ rRn' * (rRd * (rCd * rCd'))) :
     Complex.IsNear z rN rCn' rCd' rRn' rRd' iN iCn iCd iRn iRd :=
   ⟨h.1.recentre hrcd hrcd' hrrd hrrd' hrfloor hrrad, h.2⟩
 
 /-- One-sided rectangle recentre: round only the imaginary component. -/
-theorem Complex.IsNear.recentreIm {z : ℂ}
+@[kernel_reduce] theorem Complex.IsNear.recentreIm {z : ℂ}
     {rN : Bool} {rCn rCd rRn rRd : ℕ} {iN : Bool} {iCn iCd iRn iRd : ℕ}
     {iCn' iCd' iRn' iRd' : ℕ}
     (h : Complex.IsNear z rN rCn rCd rRn rRd iN iCn iCd iRn iRd)
-    (hicd : Nat.ble (nat_lit 1) iCd) (hicd' : Nat.ble (nat_lit 1) iCd') (hird : Nat.ble
-          (nat_lit 1) iRd)
-    (hird' : Nat.ble (nat_lit 1) iRd')
-    (hifloor : Nat.ble (iCn'.mul iCd) (iCn.mul iCd'))
-    (hirad : Nat.ble
-      (((iRn.mul (iCd.mul iCd')).add (((iCn.mul iCd').sub (iCn'.mul iCd)).mul iRd)).mul iRd')
-      (iRn'.mul (iRd.mul (iCd.mul iCd')))) :
+    (hicd : 1 ≤ iCd) (hicd' : 1 ≤ iCd') (hird : 1 ≤ iRd) (hird' : 1 ≤ iRd')
+    (hifloor : iCn' * iCd ≤ iCn * iCd')
+    (hirad : (iRn * (iCd * iCd') + (iCn * iCd' - iCn' * iCd) * iRd) * iRd'
+      ≤ iRn' * (iRd * (iCd * iCd'))) :
     Complex.IsNear z rN rCn rCd rRn rRd iN iCn' iCd' iRn' iRd' :=
   ⟨h.1, h.2.recentre hicd hicd' hird hird' hifloor hirad⟩
 
@@ -278,18 +230,17 @@ theorem Complex.arg_eq_arctan_of_re_pos {z : ℂ} (hz : 0 < z.re) :
   rw [← Complex.tan_arg z, Real.arctan_tan h1 h2]
 
 /-- Real part of `Complex.log ⟨p/q, r/q⟩` as `½·log(N/M)` with `N = p²+r²`, `M = q²`. -/
-theorem clog_re_eq (p r q N M : ℕ) (hq : Nat.ble (nat_lit 1) q = true)
-    (hN : Nat.beq N ((p.mul p).add (r.mul r)) = true) (hM : Nat.beq M (q.mul q) = true) :
+@[kernel_reduce] theorem clog_re_eq (p r q N M : ℕ) (hq : 1 ≤ q)
+    (hN : N = p * p + r * r) (hM : M = q * q) :
     (Complex.log ⟨sfrac false p q, sfrac false r q⟩).re
-      = sfrac false (nat_lit 1) (nat_lit 2) * Real.log (sfrac false N M) := by
-  obtain rfl := Nat.eq_of_beq_eq_true hN
-  obtain rfl := Nat.eq_of_beq_eq_true hM
-  have hqR : (0 : ℝ) < q := pos_real_of_ble hq
+      = sfrac false 1 2 * Real.log (sfrac false N M) := by
+  subst hN hM
+  have hqR : (0 : ℝ) < q := Nat.cast_pos.mpr hq
   have hq0 : (q : ℝ) ≠ 0 := hqR.ne'
   have hnorm : Complex.normSq ⟨sfrac false p q, sfrac false r q⟩
-      = sfrac false ((p.mul p).add (r.mul r)) (q.mul q) := by
+      = sfrac false (p * p + r * r) (q * q) := by
     rw [Complex.normSq_mk]
-    simp only [sfrac_false_div, Nat.mul_eq, Nat.add_eq]
+    simp only [sfrac_false_div]
     push_cast
     field_simp
   rw [Complex.log_re, Complex.norm_def, hnorm, sfrac_false_div, sfrac_false_div,
@@ -298,11 +249,10 @@ theorem clog_re_eq (p r q N M : ℕ) (hq : Nat.ble (nat_lit 1) q = true)
   ring
 
 /-- Imaginary part of `Complex.log ⟨p/q, r/q⟩` (`p, q > 0`) as `arctan(r/p)`. -/
-theorem clog_im_eq (p r q : ℕ) (hp : Nat.ble (nat_lit 1) p
-      = true) (hq : Nat.ble (nat_lit 1) q = true) :
+@[kernel_reduce] theorem clog_im_eq (p r q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) :
     (Complex.log ⟨sfrac false p q, sfrac false r q⟩).im = Real.arctan ((r : ℝ) / p) := by
-  have hpR : (0 : ℝ) < p := pos_real_of_ble hp
-  have hqR : (0 : ℝ) < q := pos_real_of_ble hq
+  have hpR : (0 : ℝ) < p := Nat.cast_pos.mpr hp
+  have hqR : (0 : ℝ) < q := Nat.cast_pos.mpr hq
   have hproj_re : (⟨sfrac false p q, sfrac false r q⟩ : ℂ).re = sfrac false p q := rfl
   have hproj_im : (⟨sfrac false p q, sfrac false r q⟩ : ℂ).im = sfrac false r q := rfl
   have hre : (0 : ℝ) < (⟨sfrac false p q, sfrac false r q⟩ : ℂ).re := by

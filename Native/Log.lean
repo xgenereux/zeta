@@ -40,8 +40,8 @@ theorem logLeaf_encloses {u v D : ℕ} {e : Encl} (h : logLeaf u v D = some e) :
     simp only [logLeafOk, Bool.and_eq_true, and_assoc] at hc
     obtain ⟨huv, hg, hQd, hD, hv, hN, hNm, hS, hDd, htail, hr1, hr2, hQ⟩ := hc
     cases h
-    exact log_dyadic_bound _ _ _ _ _ _ _ _ _ _ _ _ huv hg hQd hD hv hN hNm hS hDd rfl htail hr1
-      hr2 hQ
+    exact log_dyadic_bound.raw _ _ _ _ _ _ _ _ _ _ _ _ huv hg hQd hD hv hN hNm hS hDd rfl htail
+      hr1 hr2 hQ
   · cases h
 
 theorem logRat_encloses {a b D : ℕ} {e : Encl} (h : logRat a b D = some e) :
@@ -57,8 +57,8 @@ theorem logRat_encloses {a b D : ℕ} {e : Encl} (h : logRat a b D = some e) :
     obtain ⟨rneg, rcn, rcd, rrn, rrd⟩ := r
     simp only at hneg hrn hD hQr ⊢
     subst hneg hrn
-    exact log_rat_reduce_isNear _ _ _ _ _ _ _ _ _ _ _ ha hb hS hDd hleaf log2Encl_encloses hD hE
-      hQr hQ2
+    exact log_rat_reduce_isNear.raw _ _ _ _ _ _ _ _ _ _ _ ha hb hS hDd hleaf log2Encl_encloses
+      hD hE hQr hQ2
   · cases he
 
 theorem logRatSigned_encloses {a b D : ℕ} {e : Encl} (h : logRatSigned a b D = some e) :
@@ -96,8 +96,12 @@ theorem log_encloses {X e : Encl} {D : ℕ} {x : ℝ} (hx : X.Encloses x) (h : l
       have l1 := logRatSigned_encloses h₁
       have l2 := logRatSigned_encloses h₂
       rw [← sfrac_false_div] at l1 l2
-      exact isNear_log_image hx hcd hrd hK1 hK2 hL1 hpos hE1 hE2 l1 l2 hd1 he1 hd2 he2 hcdR hrdR
-        hL hH
+      exact isNear_log_image hx (Nat.le_of_ble_eq_true hcd) (Nat.le_of_ble_eq_true hrd)
+        (Nat.le_of_ble_eq_true hK1) (Nat.le_of_ble_eq_true hK2) (Nat.le_of_ble_eq_true hL1)
+        (Nat.le_of_ble_eq_true hpos) (Nat.eq_of_beq_eq_true hE1) (Nat.eq_of_beq_eq_true hE2) l1 l2
+        (Nat.le_of_ble_eq_true hd1) (Nat.le_of_ble_eq_true he1) (Nat.le_of_ble_eq_true hd2)
+        (Nat.le_of_ble_eq_true he2) (Nat.le_of_ble_eq_true hcdR) (Nat.le_of_ble_eq_true hrdR)
+        (Nat.le_of_ble_eq_true hL) (Nat.le_of_ble_eq_true hH)
     · cases he
   · cases he
 

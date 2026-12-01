@@ -6,6 +6,7 @@ Authors: Bhavik Mehta
 module
 
 public import Bernoulli.FoldExperiment
+public import KernelReduce
 
 /-!
 # Exact Bernoulli numerators via tangent numbers
@@ -87,29 +88,29 @@ theorem bernoulli_eq_neg_one_pow_mul_div (m Tn p q : ℕ) (hT : tangentNumber (m
 /-! ## Per-`m` certificate: the reduced numerator from a tangent number
 
 `bernoulli_num_of` gives the reduced numerator of `B_{2m+2}` from its tangent number `Tₙ` and a
-candidate `p/q`, with the validating identities as kernel `decide`s (each a `reflBoolTrue`). -/
+candidate `p/q`, with the validating identities as kernel checks (each a `reflBoolTrue`). `hT` is
+proved by a table lemma, so `keep` leaves it an equation. -/
 
 /-- The reduced numerator of `B_{2m+2}` is `p`, from the tangent number and a validated `p/q`. -/
-theorem bernoulli_num_of (m : ℕ) (Tn : ℕ) (p q : ℤ)
+@[kernel_reduce keep hT] theorem bernoulli_num_of (m : ℕ) (Tn : ℕ) (p q : ℤ)
     (hT : tangentNumber (m + 1) = Tn)
     (hq : decide (0 < q) = true)
-    (hcop : (Int.gcd p q).beq 1 = true)
+    (hcop : Int.gcd p q = 1)
     (hcross : decide (p * (2 ^ (2 * m + 2) * (2 ^ (2 * m + 2) - 1))
                 = q * ((-1) ^ m * (2 * m + 2) * (Tn : ℤ))) = true) :
     (bernoulli (2 * m + 2)).num = p := by
   have hq' : 0 < q := of_decide_eq_true hq
-  have hcop' : Int.gcd p q = 1 := Nat.eq_of_beq_eq_true hcop
   have hcross' : p * (2 ^ (2 * m + 2) * (2 ^ (2 * m + 2) - 1))
       = q * ((-1) ^ m * (2 * m + 2) * (Tn : ℤ)) := of_decide_eq_true hcross
   have hTn : (tangentNumber (m + 1) : ℤ) = (Tn : ℤ) := by rw [hT]
   rw [bernoulli_eq_tangent_intDiv m, hTn]
-  exact num_eq_of_eq_intDiv (intDenom_ne_zero m) hq' hcop' hcross'
+  exact num_eq_of_eq_intDiv (intDenom_ne_zero m) hq' hcop hcross'
 
-/-- `|num(B_{2m+2})| = n` from the reduced numerator `p` and `|p| = n` (checked as a `Nat.beq`, so
-the regular-prime sweep reduces `natAbs` once per `m`, not per prime). -/
-theorem numAbs_of (m n : ℕ) (p : ℤ) (hnum : (bernoulli (2 * m + 2)).num = p)
-    (hn : p.natAbs.beq n = true) : (bernoulli (2 * m + 2)).num.natAbs = n := by
-  rw [hnum]; exact Nat.eq_of_beq_eq_true hn
+/-- `|num(B_{2m+2})| = n` from the reduced numerator `p` and `|p| = n` (checked as a `Nat.beq` in
+`numAbs_of.raw`, so the regular-prime sweep reduces `natAbs` once per `m`, not per prime). -/
+@[kernel_reduce] theorem numAbs_of (m n : ℕ) (p : ℤ) (hnum : (bernoulli (2 * m + 2)).num = p)
+    (hn : p.natAbs = n) : (bernoulli (2 * m + 2)).num.natAbs = n := by
+  rw [hnum]; exact hn
 
 /-! ## The shared numerator lemmas
 
@@ -133,7 +134,7 @@ elab "emit_bernoulli_numerators " nStx:num : command => liftTermElabM do
     let bden : Int := 2 ^ (2 * m + 2) * (2 ^ (2 * m + 2) - 1)
     let g : Nat := Int.gcd A bden
     let pE := Lean.toExpr (A / g)
-    let pf := mkAppN (.const ``TangentNumbers.bernoulli_num_of [])
+    let pf := mkAppN (.const ``TangentNumbers.bernoulli_num_of.raw [])
       #[mkRawNatLit m, TvalE, pE, Lean.toExpr (bden / g), hT, reflBoolTrue, reflBoolTrue,
         reflBoolTrue]
     let stmt := mkApp3 (.const ``Eq [Level.one]) intTy
@@ -147,7 +148,7 @@ elab "emit_bernoulli_numerators " nStx:num : command => liftTermElabM do
             (mkApp (.const ``Rat.num [])
               (mkApp (.const ``bernoulli []) (mkRawNatLit (2 * m + 2))))) (mkRawNatLit n)
     let absPf :=
-        mkAppN (.const ``TangentNumbers.numAbs_of []) #[mkRawNatLit m, mkRawNatLit n, pE,
+        mkAppN (.const ``TangentNumbers.numAbs_of.raw []) #[mkRawNatLit m, mkRawNatLit n, pE,
           .const litNm [], reflBoolTrue]
     addDecl (.thmDecl
       { name := `TangentNumbers ++ Name.mkSimple s!"bernNumAbs_{m}", levelParams := [],

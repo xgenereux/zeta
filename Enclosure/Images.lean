@@ -33,14 +33,13 @@ theorem Real.IsNear.lipschitz_image {f : ℝ → ℝ} (hf : ∀ x y, |f x - f y|
     (hx : Real.IsNear x nc cn cd ρn ρd)
     (hc : sfrac nc cn cd = c)
     (hsc : Real.IsNear (f c) sn scn scd rsn rsd)
-    (hρd : Nat.ble 1 ρd) (hrsd : Nat.ble 1 rsd) :
-    Real.IsNear (f x) sn scn scd ((rsn.mul ρd).add (ρn.mul rsd)) (rsd.mul ρd) := by
+    (hρd : 1 ≤ ρd) (hrsd : 1 ≤ rsd) :
+    Real.IsNear (f x) sn scn scd (rsn * ρd + ρn * rsd) (rsd * ρd) := by
   subst hc
-  simp only [Nat.mul_eq, Nat.add_eq]
-  have hρdR : (0:ℝ) < ρd := pos_real_of_ble hρd
-  have hrsdR : (0:ℝ) < rsd := pos_real_of_ble hrsd
-  have hρdN : 0 < ρd := pos_of_ble hρd
-  have hrsdN : 0 < rsd := pos_of_ble hrsd
+  have hρdR : (0:ℝ) < ρd := Nat.cast_pos.mpr hρd
+  have hrsdR : (0:ℝ) < rsd := Nat.cast_pos.mpr hrsd
+  have hρdN : 0 < ρd := hρd
+  have hrsdN : 0 < rsd := hrsd
   simp only [Real.IsNear] at hx hsc ⊢
   have hrad : ((rsn * ρd + ρn * rsd : ℕ) : ℝ) / ((rsd * ρd : ℕ) : ℝ)
             = (ρn : ℝ) / ρd + (rsn : ℝ) / rsd := by
@@ -53,37 +52,36 @@ theorem Real.IsNear.lipschitz_image {f : ℝ → ℝ} (hf : ∀ x y, |f x - f y|
     _ ≤ (ρn : ℝ) / ρd + (rsn : ℝ) / rsd := by linarith [hx]
 
 /-- `sin` of an enclosure: `lipschitz_image` at `Real.abs_sin_sub_sin_le`. -/
-theorem Real.IsNear.sin_image {x c : ℝ} {nc : Bool} {cn cd ρn ρd : ℕ}
+@[kernel_reduce] theorem Real.IsNear.sin_image {x c : ℝ} {nc : Bool} {cn cd ρn ρd : ℕ}
     {sn : Bool} {scn scd rsn rsd : ℕ}
     (hx : Real.IsNear x nc cn cd ρn ρd)
     (hc : sfrac nc cn cd = c)
     (hsc : Real.IsNear (Real.sin c) sn scn scd rsn rsd)
-    (hρd : Nat.ble 1 ρd) (hrsd : Nat.ble 1 rsd) :
-    Real.IsNear (Real.sin x) sn scn scd ((rsn.mul ρd).add (ρn.mul rsd)) (rsd.mul ρd) :=
+    (hρd : 1 ≤ ρd) (hrsd : 1 ≤ rsd) :
+    Real.IsNear (Real.sin x) sn scn scd (rsn * ρd + ρn * rsd) (rsd * ρd) :=
   lipschitz_image (fun _ _ => Real.abs_sin_sub_sin_le _ _) hx hc hsc hρd hrsd
 
 /-- `cos` of an enclosure: `lipschitz_image` at `Real.abs_cos_sub_cos_le`. -/
-theorem Real.IsNear.cos_image {x c : ℝ} {nc : Bool} {cn cd ρn ρd : ℕ}
+@[kernel_reduce] theorem Real.IsNear.cos_image {x c : ℝ} {nc : Bool} {cn cd ρn ρd : ℕ}
     {sn : Bool} {scn scd rsn rsd : ℕ}
     (hx : Real.IsNear x nc cn cd ρn ρd)
     (hc : sfrac nc cn cd = c)
     (hsc : Real.IsNear (Real.cos c) sn scn scd rsn rsd)
-    (hρd : Nat.ble 1 ρd) (hrsd : Nat.ble 1 rsd) :
-    Real.IsNear (Real.cos x) sn scn scd ((rsn.mul ρd).add (ρn.mul rsd)) (rsd.mul ρd) :=
+    (hρd : 1 ≤ ρd) (hrsd : 1 ≤ rsd) :
+    Real.IsNear (Real.cos x) sn scn scd (rsn * ρd + ρn * rsd) (rsd * ρd) :=
   lipschitz_image (fun _ _ => Real.abs_cos_sub_cos_le _ _) hx hc hsc hρd hrsd
 
 /-- Midpoint enclosure from rational endpoints: if `a/Q ≤ z ≤ b/Q` (`Q > 0`), then `z` is near the
 midpoint `(a+b)/(2Q)` with radius `(b−a)/(2Q)`. -/
-theorem Real.IsNear.of_endpoints {z : ℝ} {a b Q : ℕ} (hQ : Nat.ble 1 Q)
+theorem Real.IsNear.of_endpoints {z : ℝ} {a b Q : ℕ} (hQ : 1 ≤ Q)
     (h1 : (a : ℝ) / Q ≤ z) (h2 : z ≤ (b : ℝ) / Q) :
-    Real.IsNear z false (a.add b) (Nat.mul (nat_lit 2) Q) (b.sub a) (Nat.mul (nat_lit 2) Q) := by
-  have hQR : (0:ℝ) < Q := pos_real_of_ble hQ
+    Real.IsNear z false (a + b) (2 * Q) (b - a) (2 * Q) := by
+  have hQR : (0:ℝ) < Q := Nat.cast_pos.mpr hQ
   have hab : a ≤ b := by
     have hh : (a : ℝ) / Q ≤ (b : ℝ) / Q := le_trans h1 h2
     rw [div_le_div_iff₀ hQR hQR] at hh
     exact_mod_cast le_of_mul_le_mul_right hh hQR
   have hcast : ((b - a : ℕ) : ℝ) = (b : ℝ) - a := Nat.cast_sub hab
-  simp only [Nat.mul_eq, Nat.add_eq, Nat.sub_eq]
   have hc1 : ((a : ℝ) + b) / (2 * Q) - ((b : ℝ) - a) / (2 * Q) = (a : ℝ) / Q := by field_simp; ring
   have hc2 : ((a : ℝ) + b) / (2 * Q) + ((b : ℝ) - a) / (2 * Q) = (b : ℝ) / Q := by field_simp; ring
   rw [Real.IsNear, sfrac_false_div, abs_le]
@@ -92,18 +90,16 @@ theorem Real.IsNear.of_endpoints {z : ℝ} {a b Q : ℕ} (hQ : Nat.ble 1 Q)
 
 /-- `√` of a nonnegative enclosure `S ∈ [lo, hi]`: from square-to-verify bounds `a/Q ≤ √lo` and
 `√hi ≤ b/Q` on the rational endpoints, `√S` is near `(a+b)/(2Q)` with radius `(b−a)/(2Q)`. -/
-theorem Real.IsNear.sqrt_image {S : ℝ} {cn cd rn rd a b Q : ℕ}
+@[kernel_reduce] theorem Real.IsNear.sqrt_image {S : ℝ} {cn cd rn rd a b Q : ℕ}
     (hS : Real.IsNear S false cn cd rn rd)
-    (hcd : Nat.ble 1 cd) (hrd : Nat.ble 1 rd) (hQ : Nat.ble 1 Q)
-    (hge : Nat.ble (rn.mul cd) (cn.mul rd))
-    (hlo : Nat.ble ((a.pow 2).mul (cd.mul rd)) (((cn.mul rd).sub (rn.mul cd)).mul (Q.pow 2)))
-    (hhi : Nat.ble (((cn.mul rd).add (rn.mul cd)).mul (Q.pow 2)) ((b.pow 2).mul (cd.mul rd))) :
-    Real.IsNear (Real.sqrt S) false (a.add b) (Nat.mul (nat_lit 2) Q) (b.sub a)
-      (Nat.mul (nat_lit 2) Q) := by
-  simp only [Nat.ble_eq, Nat.add_eq, Nat.mul_eq, Nat.pow_eq, Nat.sub_eq] at hge hlo hhi
-  have hcdR : (0:ℝ) < cd := pos_real_of_ble hcd
-  have hrdR : (0:ℝ) < rd := pos_real_of_ble hrd
-  have hQR : (0:ℝ) < Q := pos_real_of_ble hQ
+    (hcd : 1 ≤ cd) (hrd : 1 ≤ rd) (hQ : 1 ≤ Q)
+    (hge : rn * cd ≤ cn * rd)
+    (hlo : a ^ 2 * (cd * rd) ≤ (cn * rd - rn * cd) * Q ^ 2)
+    (hhi : (cn * rd + rn * cd) * Q ^ 2 ≤ b ^ 2 * (cd * rd)) :
+    Real.IsNear (Real.sqrt S) false (a + b) (2 * Q) (b - a) (2 * Q) := by
+  have hcdR : (0:ℝ) < cd := Nat.cast_pos.mpr hcd
+  have hrdR : (0:ℝ) < rd := Nat.cast_pos.mpr hrd
+  have hQR : (0:ℝ) < Q := Nat.cast_pos.mpr hQ
   have hsub : ((cn * rd - rn * cd : ℕ) : ℝ) = (cn : ℝ) * rd - rn * cd := by
     rw [Nat.cast_sub hge]; push_cast; ring
   have hQ2 : (0:ℝ) < (Q : ℝ) ^ 2 := by positivity
@@ -136,28 +132,23 @@ theorem Real.IsNear.of_interval {y y1 y2 : ℝ} {n1 n2 nR : Bool}
     {c1 d1 r1 e1 c2 d2 r2 e2 cnR cdR rnR rdR : ℕ}
     (h1 : Real.IsNear y1 n1 c1 d1 r1 e1) (h2 : Real.IsNear y2 n2 c2 d2 r2 e2)
     (hlo : y1 ≤ y) (hhi : y ≤ y2)
-    (hd1 : Nat.ble 1 d1) (he1 : Nat.ble 1 e1) (hd2 : Nat.ble 1 d2) (he2 : Nat.ble 1 e2)
-    (hcdR : Nat.ble 1 cdR) (hrdR : Nat.ble 1 rdR)
-    (hL : Nat.ble ((((numPos nR cnR).mul ((rdR.mul d1).mul e1)).add
-              ((numNeg n1 c1).mul ((cdR.mul rdR).mul e1))).add
-              (r1.mul ((cdR.mul rdR).mul d1)))
-            ((((numPos n1 c1).mul ((cdR.mul rdR).mul e1)).add
-              ((numNeg nR cnR).mul ((rdR.mul d1).mul e1))).add
-              (rnR.mul ((cdR.mul d1).mul e1))))
-    (hH : Nat.ble ((((numPos n2 c2).mul ((cdR.mul rdR).mul e2)).add
-              ((numNeg nR cnR).mul ((rdR.mul d2).mul e2))).add
-              (r2.mul ((cdR.mul rdR).mul d2)))
-            ((((numPos nR cnR).mul ((rdR.mul d2).mul e2)).add
-              ((numNeg n2 c2).mul ((cdR.mul rdR).mul e2))).add
-              (rnR.mul ((cdR.mul d2).mul e2)))) :
+    (hd1 : 1 ≤ d1) (he1 : 1 ≤ e1) (hd2 : 1 ≤ d2) (he2 : 1 ≤ e2)
+    (hcdR : 1 ≤ cdR) (hrdR : 1 ≤ rdR)
+    (hL : numPos nR cnR * (rdR * d1 * e1) + numNeg n1 c1 * (cdR * rdR * e1)
+        + r1 * (cdR * rdR * d1)
+      ≤ numPos n1 c1 * (cdR * rdR * e1) + numNeg nR cnR * (rdR * d1 * e1)
+        + rnR * (cdR * d1 * e1))
+    (hH : numPos n2 c2 * (cdR * rdR * e2) + numNeg nR cnR * (rdR * d2 * e2)
+        + r2 * (cdR * rdR * d2)
+      ≤ numPos nR cnR * (rdR * d2 * e2) + numNeg n2 c2 * (cdR * rdR * e2)
+        + rnR * (cdR * d2 * e2)) :
     Real.IsNear y nR cnR cdR rnR rdR := by
-  simp only [Nat.ble_eq, Nat.add_eq, Nat.mul_eq] at hL hH
-  have hd1R : (0:ℝ) < d1 := pos_real_of_ble hd1
-  have he1R : (0:ℝ) < e1 := pos_real_of_ble he1
-  have hd2R : (0:ℝ) < d2 := pos_real_of_ble hd2
-  have he2R : (0:ℝ) < e2 := pos_real_of_ble he2
-  have hcdRR : (0:ℝ) < cdR := pos_real_of_ble hcdR
-  have hrdRR : (0:ℝ) < rdR := pos_real_of_ble hrdR
+  have hd1R : (0:ℝ) < d1 := Nat.cast_pos.mpr hd1
+  have he1R : (0:ℝ) < e1 := Nat.cast_pos.mpr he1
+  have hd2R : (0:ℝ) < d2 := Nat.cast_pos.mpr hd2
+  have he2R : (0:ℝ) < e2 := Nat.cast_pos.mpr he2
+  have hcdRR : (0:ℝ) < cdR := Nat.cast_pos.mpr hcdR
+  have hrdRR : (0:ℝ) < rdR := Nat.cast_pos.mpr hrdR
   have hloR : sfrac nR cnR cdR - (rnR : ℝ) / rdR ≤ sfrac n1 c1 d1 - (r1 : ℝ) / e1 := by
     rw [sfrac_eq_parts nR cnR cdR, sfrac_eq_parts n1 c1 d1,
       div_sub_div _ _ hcdRR.ne' hrdRR.ne', div_sub_div _ _ hd1R.ne' he1R.ne',
@@ -180,19 +171,17 @@ theorem Real.IsNear.of_interval {y y1 y2 : ℝ} {n1 n2 nR : Bool}
     (le_trans hhi (le_trans h2.upper hhiR))
 
 /-- Reciprocal of a strictly positive enclosure `x ∈ [lo, hi]` (`lo > 0`): with cross-multiplied
-`Nat.ble` bounds `a/Q ≤ 1/hi` and `1/lo ≤ b/Q`, `x⁻¹ ∈ [a/Q, b/Q]`, returned in midpoint form. -/
-theorem Real.IsNear.inv_image {x : ℝ} {cn cd rn rd a b Q : ℕ}
+bounds `a/Q ≤ 1/hi` and `1/lo ≤ b/Q`, `x⁻¹ ∈ [a/Q, b/Q]`, returned in midpoint form. -/
+@[kernel_reduce] theorem Real.IsNear.inv_image {x : ℝ} {cn cd rn rd a b Q : ℕ}
     (hx : Real.IsNear x false cn cd rn rd)
-    (hcd : Nat.ble 1 cd) (hrd : Nat.ble 1 rd) (hQ : Nat.ble 1 Q)
-    (hpos : Nat.blt (rn.mul cd) (cn.mul rd))
-    (hlo : Nat.ble (a.mul ((cn.mul rd).add (rn.mul cd))) (Q.mul (cd.mul rd)))
-    (hhi : Nat.ble (Q.mul (cd.mul rd)) (b.mul ((cn.mul rd).sub (rn.mul cd)))) :
-    Real.IsNear x⁻¹ false (a.add b) (Nat.mul (nat_lit 2) Q) (b.sub a)
-      (Nat.mul (nat_lit 2) Q) := by
-  simp only [Nat.blt_eq, Nat.ble_eq, Nat.add_eq, Nat.mul_eq, Nat.sub_eq] at hpos hlo hhi
-  have hcdR : (0:ℝ) < cd := pos_real_of_ble hcd
-  have hrdR : (0:ℝ) < rd := pos_real_of_ble hrd
-  have hQR : (0:ℝ) < Q := pos_real_of_ble hQ
+    (hcd : 1 ≤ cd) (hrd : 1 ≤ rd) (hQ : 1 ≤ Q)
+    (hpos : rn * cd < cn * rd)
+    (hlo : a * (cn * rd + rn * cd) ≤ Q * (cd * rd))
+    (hhi : Q * (cd * rd) ≤ b * (cn * rd - rn * cd)) :
+    Real.IsNear x⁻¹ false (a + b) (2 * Q) (b - a) (2 * Q) := by
+  have hcdR : (0:ℝ) < cd := Nat.cast_pos.mpr hcd
+  have hrdR : (0:ℝ) < rd := Nat.cast_pos.mpr hrd
+  have hQR : (0:ℝ) < Q := Nat.cast_pos.mpr hQ
   have hposn : rn * cd < cn * rd := hpos
   have hsub : ((cn * rd - rn * cd : ℕ) : ℝ) = (cn : ℝ) * rd - rn * cd := by
     rw [Nat.cast_sub hposn.le]; push_cast; ring

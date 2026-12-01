@@ -53,13 +53,13 @@ meta def mkLogPos (u v D : ℕ) : MetaM (Expr × ℕ × ℕ) := do
   -- (reduced argument an exact power of 2, `log 1 = 0`), where `logTermCount` returns `0`. Every
   -- convergence/tail guard is monotone in `N`, so `N = 1` is safe (value stays `0`).
   let N := max 1 (logTermCount u v D)
-  let pE := mkApp (mkConst ``artanhP) (natLitShared u)
-  let qE := mkApp (mkConst ``artanhQ) (natLitShared v)
+  let pE := mkApp (mkConst ``artanhP.raw) (natLitShared u)
+  let qE := mkApp (mkConst ``artanhQ.raw) (natLitShared v)
   let ((T, Qd, P), hsplit) ← proveBS (fun i => pure (artanhP u i)) (fun i => pure (artanhQ v i))
     pE qE (natLitShared 0) (natLitShared (N - 1)) 0 (N - 1)
   let p := 2 * (u * (Qd + T)) * Q / (v * Qd)
-  let app := mkAppN (mkConst ``log_dyadic_bound) #[natLitShared u, natLitShared v, natLitShared N,
-    natLitShared (N - 1),
+  let app := mkAppN (mkConst ``log_dyadic_bound.raw) #[natLitShared u, natLitShared v,
+    natLitShared N, natLitShared (N - 1),
     natLitShared Qd, natLitShared Q, natLitShared D, natLitShared T, natLitShared P, natLitShared p,
     natLitShared (v + u), natLitShared (v - u), reflBoolTrue,
     reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue,
@@ -77,7 +77,7 @@ meta def mkLogFracPos (a b D : ℕ) : MetaM (Expr × ℕ × ℕ) := do
   unless 2 * u ^ 2 ≤ v ^ 2 do
     throwError "mkLogFracPos: the argument {a}/{b} is out of the direct artanh series range"
   let (raw, p, Q) ← mkLogPos u v D
-  let proof := mkAppN (mkConst ``logfrac_isNear)
+  let proof := mkAppN (mkConst ``logfrac_isNear.raw)
     #[natLitShared (v + u), natLitShared (v - u), natLitShared g, natLitShared a, natLitShared b,
       natLitShared p, natLitShared Q,
       natLitShared D, reflBoolTrue, reflBoolTrue, reflBoolTrue, raw]

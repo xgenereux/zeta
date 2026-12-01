@@ -53,6 +53,13 @@ roots = ["Native.Eval"]
 globs = ["Native.Eval", "Native.Eval.+"]
 precompileModules = true
 
+# `@[kernel_reduce]`: generates the kernel-friendly spelling (`f.raw`, `T.raw`) of the
+# certificate layer's definitions and theorem statements, written in ordinary notation.
+[[require]]
+name = "kernel_reduce"
+git = "https://github.com/xgenereux/kernel_reduce"
+rev = "main"
+
 [[require]]
 name = "PrimeNumberTheoremAnd"
 git = "https://github.com/smmercuri/PrimeNumberTheoremAnd"

@@ -5,6 +5,8 @@ Authors: Bhavik Mehta
 -/
 module
 
+public import KernelReduce
+
 /-!
 # Enclosure definitions over core Lean
 
@@ -20,23 +22,16 @@ exactly the same functions the lemmas mention.
 namespace Enclosure
 
 /-- The positive part of the signed numerator `±cn`: `cn` if nonnegative, else `0`. -/
-def numPos (neg : Bool) (cn : Nat) : Nat := if neg then 0 else cn
+@[kernel_reduce] def numPos (neg : Bool) (cn : Nat) : Nat := if neg then 0 else cn
 
 /-- The negative part of the signed numerator `±cn`: `cn` if negative, else `0`. -/
-def numNeg (neg : Bool) (cn : Nat) : Nat := if neg then cn else 0
+@[kernel_reduce] def numNeg (neg : Bool) (cn : Nat) : Nat := if neg then cn else 0
 
 /-- The six side conditions of `Real.IsNear.recentre'` as one Boolean: each `a ≤ b` becomes
-`Nat.sub a b` and the sum of the six is compared with `0`, so the check stays on
-`Nat.sub`/`add`/`mul`/`beq`. -/
-def recentreOk (cn cd rn rd cn' cd' rn' rd' : Nat) : Bool :=
-  Nat.beq
-    (Nat.add (Nat.sub (nat_lit 1) cd)
-    (Nat.add (Nat.sub (nat_lit 1) cd')
-    (Nat.add (Nat.sub (nat_lit 1) rd)
-    (Nat.add (Nat.sub (nat_lit 1) rd')
-    (Nat.add (Nat.sub (cn'.mul cd) (cn.mul cd'))
-             (Nat.sub (((rn.mul (cd.mul cd')).add (((cn.mul cd').sub (cn'.mul cd)).mul rd)).mul rd')
-                      (rn'.mul (rd.mul (cd.mul cd')))))))))
-    (nat_lit 0)
+`a - b` (truncated) and the sum of the six is compared with `0`. `recentreOk.raw` is the spelling
+the kernel evaluates. -/
+@[kernel_reduce] def recentreOk (cn cd rn rd cn' cd' rn' rd' : Nat) : Bool :=
+  (1 - cd) + ((1 - cd') + ((1 - rd) + ((1 - rd') + ((cn' * cd - cn * cd')
+    + ((rn * (cd * cd') + (cn * cd' - cn' * cd) * rd) * rd' - rn' * (rd * (cd * cd'))))))) == 0
 
 end Enclosure

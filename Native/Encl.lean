@@ -37,7 +37,7 @@ namespace Encl
 def Encloses (e : Encl) (x : ℝ) : Prop := Real.IsNear x e.neg e.cn e.cd e.rn e.rd
 
 theorem const_encloses (neg : Bool) (cn cd : ℕ) : (const neg cn cd).Encloses (sfrac neg cn cd) :=
-  Real.IsNear.const neg cn cd
+  Real.IsNear.const.raw neg cn cd
 
 /-! ### Negation, addition, subtraction -/
 
@@ -52,7 +52,8 @@ theorem add_encloses {ex ey e : Encl} {x y : ℝ} (hx : ex.Encloses x) (hy : ey.
     simp only [denomsPos, Bool.and_eq_true] at hc
     obtain ⟨⟨⟨hcdx, hrdx⟩, hcdy, hrdy⟩, hnum⟩ := hc
     cases h
-    exact Real.IsNear.add hx hy hcdx hcdy hrdx hrdy hnum
+    exact Real.IsNear.add hx hy (Nat.le_of_ble_eq_true hcdx) (Nat.le_of_ble_eq_true hcdy)
+      (Nat.le_of_ble_eq_true hrdx) (Nat.le_of_ble_eq_true hrdy) (Nat.eq_of_beq_eq_true hnum)
   · cases h
 
 theorem sub_encloses {ex ey e : Encl} {x y : ℝ} (hx : ex.Encloses x) (hy : ey.Encloses y)
@@ -70,7 +71,8 @@ theorem mul_encloses {ex ey e : Encl} {x y : ℝ} (hx : ex.Encloses x) (hy : ey.
     simp only [denomsPos, Bool.and_eq_true] at hc
     obtain ⟨⟨hcdx, hrdx⟩, hcdy, hrdy⟩ := hc
     cases h
-    exact Real.IsNear.mul hx hy hcdx hcdy hrdx hrdy
+    exact Real.IsNear.mul hx hy (Nat.le_of_ble_eq_true hcdx) (Nat.le_of_ble_eq_true hcdy)
+      (Nat.le_of_ble_eq_true hrdx) (Nat.le_of_ble_eq_true hrdy)
   · cases h
 
 /-! ### Recentring onto a grid -/
@@ -96,7 +98,7 @@ theorem invPos_encloses {e e' : Encl} {Q : ℕ} {x : ℝ} (hx : e.Encloses x)
     obtain ⟨⟨⟨⟨⟨hneg, hcd, hrd⟩, hQ⟩, hpos⟩, hlo⟩, hhi⟩ := hc
     subst hneg
     cases h
-    exact Real.IsNear.inv_image hx hcd hrd hQ hpos hlo hhi
+    exact Real.IsNear.inv_image.raw hx hcd hrd hQ hpos hlo hhi
   · cases h
 
 theorem inv_encloses {e e' : Encl} {Q : ℕ} {x : ℝ} (hx : e.Encloses x)
@@ -118,7 +120,7 @@ theorem sqrt_encloses {e e' : Encl} {Q : ℕ} {x : ℝ} (hx : e.Encloses x)
     obtain ⟨⟨⟨⟨⟨hneg, hcd, hrd⟩, hQ⟩, hge⟩, hlo⟩, hhi⟩ := hc
     subst hneg
     cases h
-    exact Real.IsNear.sqrt_image hx hcd hrd hQ hge hlo hhi
+    exact Real.IsNear.sqrt_image.raw hx hcd hrd hQ hge hlo hhi
   · cases h
 
 /-! ### Arithmetic recentred onto a grid

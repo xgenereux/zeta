@@ -5,6 +5,8 @@ Authors: Bhavik Mehta
 -/
 module
 
+public import KernelReduce
+
 /-!
 # Binary-splitting definitions that need no `Mathlib`
 
@@ -34,50 +36,40 @@ decreasing_by all_goals omega
 
 /-- Even-indexed cos sub-series `∑_j (u/v)^{4j}/(4j)!`: leading factor `1`,
 ratio `u^4 / (v^4·(4k+1)(4k+2)(4k+3)(4k+4))`. -/
-def cosEvenP (u : Nat) : Nat → Nat := fun _ => Nat.pow u 4
-def cosEvenQ (v : Nat) : Nat → Nat := fun k =>
-  Nat.mul (Nat.pow v 4)
-    (Nat.mul (Nat.mul (Nat.mul (Nat.succ (Nat.mul 4 k)) (Nat.add (Nat.mul 4 k) 2))
-      (Nat.add (Nat.mul 4 k) 3)) (Nat.add (Nat.mul 4 k) 4))
+@[kernel_reduce] def cosEvenP (u : Nat) : Nat → Nat := fun _ => u ^ 4
+@[kernel_reduce] def cosEvenQ (v : Nat) : Nat → Nat := fun k =>
+  v ^ 4 * ((4 * k + 1) * (4 * k + 2) * (4 * k + 3) * (4 * k + 4))
 
 /-- Odd-indexed cos sub-series `∑_j (u/v)^{4j+2}/(4j+2)!`: leading factor
 `u^2/(2 v^2)`, ratio `u^4 / (v^4·(4k+3)(4k+4)(4k+5)(4k+6))`. -/
-def cosOddP (u : Nat) : Nat → Nat := fun _ => Nat.pow u 4
-def cosOddQ (v : Nat) : Nat → Nat := fun k =>
-  Nat.mul (Nat.pow v 4)
-    (Nat.mul (Nat.mul (Nat.mul (Nat.add (Nat.mul 4 k) 3) (Nat.add (Nat.mul 4 k) 4))
-      (Nat.add (Nat.mul 4 k) 5)) (Nat.add (Nat.mul 4 k) 6))
+@[kernel_reduce] def cosOddP (u : Nat) : Nat → Nat := fun _ => u ^ 4
+@[kernel_reduce] def cosOddQ (v : Nat) : Nat → Nat := fun k =>
+  v ^ 4 * ((4 * k + 3) * (4 * k + 4) * (4 * k + 5) * (4 * k + 6))
 
 /-- Even-indexed sin sub-series `∑_j (u/v)^{4j+1}/(4j+1)!`: leading factor `u/v`,
 ratio `u^4 / (v^4·(4k+2)(4k+3)(4k+4)(4k+5))`. -/
-def sinEvenP (u : Nat) : Nat → Nat := fun _ => Nat.pow u 4
-def sinEvenQ (v : Nat) : Nat → Nat := fun k =>
-  Nat.mul (Nat.pow v 4)
-    (Nat.mul (Nat.mul (Nat.mul (Nat.add (Nat.mul 4 k) 2) (Nat.add (Nat.mul 4 k) 3))
-      (Nat.add (Nat.mul 4 k) 4)) (Nat.add (Nat.mul 4 k) 5))
+@[kernel_reduce] def sinEvenP (u : Nat) : Nat → Nat := fun _ => u ^ 4
+@[kernel_reduce] def sinEvenQ (v : Nat) : Nat → Nat := fun k =>
+  v ^ 4 * ((4 * k + 2) * (4 * k + 3) * (4 * k + 4) * (4 * k + 5))
 
 /-- Odd-indexed sin sub-series `∑_j (u/v)^{4j+3}/(4j+3)!`: leading factor
 `u^3/(6 v^3)`, ratio `u^4 / (v^4·(4k+4)(4k+5)(4k+6)(4k+7))`. -/
-def sinOddP (u : Nat) : Nat → Nat := fun _ => Nat.pow u 4
-def sinOddQ (v : Nat) : Nat → Nat := fun k =>
-  Nat.mul (Nat.pow v 4)
-    (Nat.mul (Nat.mul (Nat.mul (Nat.add (Nat.mul 4 k) 4) (Nat.add (Nat.mul 4 k) 5))
-      (Nat.add (Nat.mul 4 k) 6)) (Nat.add (Nat.mul 4 k) 7))
+@[kernel_reduce] def sinOddP (u : Nat) : Nat → Nat := fun _ => u ^ 4
+@[kernel_reduce] def sinOddQ (v : Nat) : Nat → Nat := fun k =>
+  v ^ 4 * ((4 * k + 4) * (4 * k + 5) * (4 * k + 6) * (4 * k + 7))
 
 /-- `artanh(u/v)`: leading factor `u/v`, ratio `u^2(2k+1) / (v^2(2k+3))`. -/
-def artanhP (u : Nat) : Nat
-    → Nat := fun k => Nat.mul (Nat.pow u (nat_lit 2)) (Nat.succ (Nat.mul (nat_lit 2) k))
-def artanhQ (v : Nat) : Nat
-    → Nat := fun k => Nat.mul (Nat.pow v (nat_lit 2)) (Nat.add (Nat.mul (nat_lit 2) k) (nat_lit 3))
+@[kernel_reduce] def artanhP (u : Nat) : Nat → Nat := fun k => u ^ 2 * (2 * k + 1)
+@[kernel_reduce] def artanhQ (v : Nat) : Nat → Nat := fun k => v ^ 2 * (2 * k + 3)
 
 /-- Even-indexed arctan sub-series `∑_j (u/v)^{4j+1}/(4j+1)`: leading factor `u/v`,
 ratio `u^4·(4k+1) / (v^4·(4k+5))`. -/
-def arctanEvenP (u : Nat) : Nat → Nat := fun k => Nat.mul (Nat.pow u 4) (Nat.succ (Nat.mul 4 k))
-def arctanEvenQ (v : Nat) : Nat → Nat := fun k => Nat.mul (Nat.pow v 4) (Nat.add (Nat.mul 4 k) 5)
+@[kernel_reduce] def arctanEvenP (u : Nat) : Nat → Nat := fun k => u ^ 4 * (4 * k + 1)
+@[kernel_reduce] def arctanEvenQ (v : Nat) : Nat → Nat := fun k => v ^ 4 * (4 * k + 5)
 
 /-- Odd-indexed arctan sub-series `∑_j (u/v)^{4j+3}/(4j+3)`: leading factor `u^3/(3 v^3)`,
 ratio `u^4·(4k+3) / (v^4·(4k+7))`. -/
-def arctanOddP (u : Nat) : Nat → Nat := fun k => Nat.mul (Nat.pow u 4) (Nat.add (Nat.mul 4 k) 3)
-def arctanOddQ (v : Nat) : Nat → Nat := fun k => Nat.mul (Nat.pow v 4) (Nat.add (Nat.mul 4 k) 7)
+@[kernel_reduce] def arctanOddP (u : Nat) : Nat → Nat := fun k => u ^ 4 * (4 * k + 3)
+@[kernel_reduce] def arctanOddQ (v : Nat) : Nat → Nat := fun k => v ^ 4 * (4 * k + 7)
 
 end BSN

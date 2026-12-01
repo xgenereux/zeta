@@ -152,7 +152,7 @@ meta def cnamedConst (he : Expr) (rneg : Bool) (rcn rcd : ℕ) (ineg : Bool) (ic
     MetaM CNamed := do
   let mkC (neg : Bool) (cn cd : ℕ) : MetaM RNear := do
     let proof :=
-        mkAppN (mkConst ``Real.IsNear.const) #[toExpr neg, natLitShared cn, natLitShared cd]
+        mkAppN (mkConst ``Real.IsNear.const.raw) #[toExpr neg, natLitShared cn, natLitShared cd]
     return { proof, x := mkSfracR neg cn cd, neg, cn, cd, rn := 0, rd := 1 }
   let reC ← mkC rneg rcn rcd
   let imC ← mkC ineg icn icd
@@ -209,17 +209,17 @@ private meta def cnamedCombineP (thm : Name) (x y : CNamed) (sub : Bool) : MetaM
   | none, none =>
     mkCNamed z' proof (mkR reX rNeg (rCn, rCd, rRn, rRd)) (mkR imX iNeg (iCn, iCd, iRn, iRd))
   | some (rCn', rCd', rRn', rRd'), none =>
-    let proof := mkAppN (mkConst ``Complex.IsNear.recentreRe) (base ++
+    let proof := mkAppN (mkConst ``Complex.IsNear.recentreRe.raw) (base ++
       #[natLitShared rCn', natLitShared rCd', natLitShared rRn', natLitShared rRd', proof,
         reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue])
     mkCNamed z' proof (mkR reX rNeg (rCn', rCd', rRn', rRd')) (mkR imX iNeg (iCn, iCd, iRn, iRd))
   | none, some (iCn', iCd', iRn', iRd') =>
-    let proof := mkAppN (mkConst ``Complex.IsNear.recentreIm) (base ++
+    let proof := mkAppN (mkConst ``Complex.IsNear.recentreIm.raw) (base ++
       #[natLitShared iCn', natLitShared iCd', natLitShared iRn', natLitShared iRd', proof,
         reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue])
     mkCNamed z' proof (mkR reX rNeg (rCn, rCd, rRn, rRd)) (mkR imX iNeg (iCn', iCd', iRn', iRd'))
   | some (rCn', rCd', rRn', rRd'), some (iCn', iCd', iRn', iRd') =>
-    let proof := mkAppN (mkConst ``Complex.IsNear.recentre2) (base ++
+    let proof := mkAppN (mkConst ``Complex.IsNear.recentre2.raw) (base ++
       #[natLitShared rCn', natLitShared rCd', natLitShared rRn', natLitShared rRd',
         natLitShared iCn', natLitShared iCd', natLitShared iRn', natLitShared iRd',
         proof,
@@ -231,11 +231,11 @@ private meta def cnamedCombineP (thm : Name) (x y : CNamed) (sub : Bool) : MetaM
 /-- Named addition through the paired-input lemma (`Complex.IsNear.addLitP`); the result is
 named `x.z + y.z`. -/
 meta def cAddNamed (x y : CNamed) : MetaM CNamed := do
-  cnamedCombineP ``Complex.IsNear.addLitP x y false
+  cnamedCombineP ``Complex.IsNear.addLitP.raw x y false
 
 /-- Named subtraction (`Complex.IsNear.subLitP`). -/
 meta def cSubNamed (x y : CNamed) : MetaM CNamed := do
-  cnamedCombineP ``Complex.IsNear.subLitP x y true
+  cnamedCombineP ``Complex.IsNear.subLitP.raw x y true
 
 /-- Named multiplication, componentwise through `Complex.IsNear.mul`. -/
 meta def cMulNamed (x y : CNamed) : MetaM CNamed := do
@@ -252,12 +252,13 @@ meta def sfracExpr (neg : Bool) (n d : ℕ) : Expr :=
 /-- Named rectangle of `s = ½ + i·t` for `t` an opaque real with recogniser proof
 `ht : t = sfrac tneg tn td`. -/
 meta def mkSNamed (tE htE : Expr) (tneg : Bool) (tn td : ℕ) : MetaM CNamed := do
-  let he := mkAppN (mkConst ``s_crit_mk) #[tE, toExpr tneg, natLitShared tn, natLitShared td, htE]
+  let he := mkAppN (mkConst ``s_crit_mk.raw)
+    #[tE, toExpr tneg, natLitShared tn, natLitShared td, htE]
   cnamedConst he false 1 2 tneg tn td
 
 /-- Named rectangle of `s + n` (`s = ½ + i·t`). -/
 meta def mkSAddNatNamed (tE htE : Expr) (tneg : Bool) (tn td n : ℕ) : MetaM CNamed := do
-  let he := mkAppN (mkConst ``s_add_nat_mk)
+  let he := mkAppN (mkConst ``s_add_nat_mk.raw)
     #[tE, toExpr tneg, natLitShared tn, natLitShared td, natLitShared n, htE]
   cnamedConst he false (1 + 2 * n) 2 tneg tn td
 
@@ -266,12 +267,12 @@ meta def mkSAddNatNamed (tE htE : Expr) (tneg : Bool) (tn td n : ℕ) : MetaM CN
 meta def mkPochNamed (tE htE : Expr) (tneg : Bool) (tn td m : ℕ) : MetaM CNamed := do
   unless 1 ≤ m do throwError "mkPochNamed: m must be at least 1"
   let s ← mkSNamed tE htE tneg tn td
-  let heBase := mkApp (mkConst ``ascPochhammer_one_eval) s.z
+  let heBase := mkApp (mkConst ``ascPochhammer_one_eval.raw) s.z
   let mut acc ← cnamedOfEq (← lemmaLhs heBase) heBase s
   for i in [1:m] do
     let f ← mkSAddNatNamed tE htE tneg tn td i
     let prod ← cMulNamed acc f
-    let heStep := mkAppN (mkConst ``ascPochhammer_succ_eval_c)
+    let heStep := mkAppN (mkConst ``ascPochhammer_succ_eval_c.raw)
       #[natLitShared i, natLitShared (i + 1), s.z, reflBoolTrue]
     acc ← cnamedOfEq (← lemmaLhs heStep) heStep prod
     if i % checkpointStride == 0 then
@@ -309,7 +310,7 @@ through `cpow_neg_s_mk`. -/
 meta def mkCpowNegSNamed (tE htE : Expr) (tn td n D : ℕ) : MetaM CNamed := do
   let c ← withPhase "cpow: certificates" (mkCpowIntCNear n (-1) (-(tn : ℤ)) td D)
   withPhase "cpow: named assembly" do
-    let he := mkAppN (mkConst ``cpow_neg_s_mk)
+    let he := mkAppN (mkConst ``cpow_neg_s_mk.raw)
       #[tE, natLitShared tn, natLitShared td, natLitShared n, htE, reflBoolTrue]
     cnamedOfEq (← lemmaLhs he) he (← cnamedOfMk c)
 
@@ -386,35 +387,35 @@ private meta def mkZetaApproxNamedCore (tE htE : Expr) (tn td M N D : ℕ) : Met
   -- head: ∑_{Ico 1 N} n^{-s}, accumulated through the named partial sum `headSumC` so each
   -- peel step's statement is a small application, then renamed onto the `Finset.sum` form once
   let head ← withPhase "zeta: head sum" do
-    let mut head ← cnamedConst (mkApp (mkConst ``head_sum_c_base) sE) false 0 1 false 0 1
+    let mut head ← cnamedConst (mkApp (mkConst ``head_sum_c_base.raw) sE) false 0 1 false 0 1
     let mut headStart := 1
     -- `1^{-s} = 1` exactly, so seed the accumulator at `headSumC s 2 = 1` (`head_sum_c_two`) and
     -- start the `cpow` leaves at `n = 2`.
     if 2 ≤ N then
-      head ← cnamedConst (mkApp (mkConst ``head_sum_c_two) sE) false 1 1 false 0 1
+      head ← cnamedConst (mkApp (mkConst ``head_sum_c_two.raw) sE) false 1 1 false 0 1
       headStart := 2
     for n in [headStart:N] do
       let term ← withPhase "head: cpow leaf" (mkCpowNegSNamed tE htE tn td n D)
       let sum ← withPhase "head: add" (cAddNamed head term)
-      let heStep := mkAppN (mkConst ``head_sum_c_succ)
+      let heStep := mkAppN (mkConst ``head_sum_c_succ.raw)
         #[sE, natLitShared n, natLitShared (n + 1), reflBoolTrue, reflBoolTrue]
       let hLhs := mkApp2 (mkConst ``headSumC) sE (natLitShared (n + 1))
       head ← withPhase "head: rename" (cnamedOfEq hLhs heStep sum)
       if n % checkpointStride == 0 then
         head ← withPhase "head: checkpoint" (cnamedCheckpoint head)
-    let heEq := mkApp2 (mkConst ``head_sum_c_eq) sE (natLitShared N)
+    let heEq := mkApp2 (mkConst ``head_sum_c_eq.raw) sE (natLitShared N)
     cnamedOfEq (← lemmaLhs heEq) heEq head
   -- tail: N/(s−1) + 1/2 + ∑_{Icc 1 M} coeff·poch·(N^{2k−1})⁻¹
   let tail ← withPhase "zeta: bernoulli tail" do
-    let heDiv := mkAppN (mkConst ``N_div_s_sub_one_mk)
+    let heDiv := mkAppN (mkConst ``N_div_s_sub_one_mk.raw)
       #[tE, natLitShared tn, natLitShared td, natLitShared N, htE, reflBoolTrue, reflBoolTrue]
     let divLeaf ← cnamedConst heDiv true (2 * N * (td * td)) (td * td + 4 * (tn * tn))
       true (4 * N * (tn * td)) (td * td + 4 * (tn * tn))
-    let halfLeaf ← cnamedConst (mkConst ``half_c_mk) false 1 2 false 0 1
-    let mut bsum ← cnamedConst (mkApp2 (mkConst ``bern_sum_base) sE (natLitShared N)) false 0 1
+    let halfLeaf ← cnamedConst (mkConst ``half_c_mk.raw) false 1 2 false 0 1
+    let mut bsum ← cnamedConst (mkApp2 (mkConst ``bern_sum_base.raw) sE (natLitShared N)) false 0 1
       false 0 1
     -- incremental named Pochhammer (s)_{2k−1}
-    let hePochBase := mkApp (mkConst ``ascPochhammer_one_eval) sE
+    let hePochBase := mkApp (mkConst ``ascPochhammer_one_eval.raw) sE
     let mut poch ← cnamedOfEq (← lemmaLhs hePochBase) hePochBase s
     for k in [1:M+1] do
       if k > 1 then
@@ -422,26 +423,29 @@ private meta def mkZetaApproxNamedCore (tE htE : Expr) (tn td M N D : ℕ) : Met
         for i in [2*k-3, 2*k-2] do
           let f ← mkSAddNatNamed tE htE false tn td i
           let prod ← cMulNamed poch f
-          let heStep := mkAppN (mkConst ``ascPochhammer_succ_eval_c)
+          let heStep := mkAppN (mkConst ``ascPochhammer_succ_eval_c.raw)
             #[natLitShared i, natLitShared (i + 1), sE, reflBoolTrue]
           poch ← cnamedOfEq (← lemmaLhs heStep) heStep prod
         poch ← cnamedCheckpoint poch
       let (bLem, bneg, bn, bd) ← bernRealLemma k
       let F := Nat.factorial (2 * k)
+      -- `hF` and `hPw` are kept hypotheses (equations) of the lemmas they go to, each proved by
+      -- a sealed `e = v` with `e` spelled as the `.raw` statement spells it, so that the kernel
+      -- evaluates `e` once and not at every use
       let hF ← mkNatEvalAux
-        (mkApp (mkConst ``factNat) (natMulE (natLitShared 2) (natLitShared k))) F
-      let coeffHe := mkAppN (mkConst ``bern_coeff_mk)
+        (mkApp (mkConst ``factNat.raw) (natMulE (natLitShared 2) (natLitShared k))) F
+      let coeffHe := mkAppN (mkConst ``bern_coeff_mk.raw)
         #[natLitShared k, natLitShared bn, natLitShared bd, natLitShared F, toExpr bneg,
           mkConst bLem, hF, reflBoolTrue]
       let coeff ← cnamedConst coeffHe bneg bn (bd * F) false 0 1
       let Pw := N ^ (2 * k - 1)
       let hPw ← mkNatEvalAux (natPowE (natLitShared N) (natLitShared (2 * k - 1))) Pw
-      let invHe := mkAppN (mkConst ``natCast_pow_inv_mk)
+      let invHe := mkAppN (mkConst ``natCast_pow_inv_mk.raw)
         #[natLitShared N, natLitShared (2 * k - 1), natLitShared Pw, hPw, reflBoolTrue]
       let ninv ← cnamedConst invHe false 1 Pw false 0 1
       let term ← cMulNamed (← cMulNamed coeff poch) ninv
       let sum ← cAddNamed bsum term
-      let heStep := mkAppN (mkConst ``bern_sum_succ)
+      let heStep := mkAppN (mkConst ``bern_sum_succ.raw)
         #[sE, natLitShared N, natLitShared (k - 1), natLitShared k, natLitShared (2 * k - 1),
           reflBoolTrue, reflBoolTrue]
       bsum ← cnamedOfEq (← lemmaLhs heStep) heStep sum
@@ -451,7 +455,7 @@ private meta def mkZetaApproxNamedCore (tE htE : Expr) (tn td M N D : ℕ) : Met
   withPhase "zeta: fold" do
     let nMs ← mkCpowNegSNamed tE htE tn td N D
     let folded ← cAddNamed head (← cMulNamed nMs tail)
-    let heFold := mkAppN (mkConst ``zetaApproximant_eq_folded')
+    let heFold := mkAppN (mkConst ``zetaApproximant_eq_folded'.raw)
       #[sE, natLitShared M, natLitShared N, reflBoolTrue]
     let foldLhs := mkApp3 (mkConst ``zetaApproximant) sE (natLitShared M) (natLitShared N)
     cnamedOfEq foldLhs heFold folded
@@ -497,13 +501,13 @@ meta def cnamedOfReal (r : RNear) : MetaM CNamed := do
   let reLhs := mkApp (mkConst ``Complex.re) (mkApp (mkConst ``Complex.ofReal) rE)
   let reP ← ofEqNearHe reLhs heRe r
   let zeroProof :=
-      mkAppN (mkConst ``Real.IsNear.const) #[toExpr false, natLitShared 0, natLitShared 1]
+      mkAppN (mkConst ``Real.IsNear.const.raw) #[toExpr false, natLitShared 0, natLitShared 1]
   let zeroC : RNear :=
     { proof := zeroProof, x := mkSfracR false 0 1,
       neg := false, cn := 0, cd := 1, rn := 0, rd := 1 }
   let z := mkApp (mkConst ``Complex.ofReal) rE
   let imTy := mkApp (mkConst ``Complex.im) z
-  let hZero := mkConst ``sfrac_zero_eq
+  let hZero := mkConst ``sfrac_zero_eq.raw
   let heIm := mkEqTransR imTy (← lemmaLhs hZero) zeroC.x
     (mkApp (mkConst ``Complex.ofReal_im) rE) hZero
   -- `heIm : imTy = zeroC.x` (via `Eq.trans`), so its LHS is `imTy`, held here directly.
@@ -529,7 +533,7 @@ meta def cInvNamed (x : CNamed) (D : ℕ) : MetaM CNamed := do
 
 /-- Named rectangle of the leaf `w + j = ¼ + i·t/2 + j`. -/
 meta def mkWNamed (tE htE : Expr) (tn td j : ℕ) : MetaM CNamed := do
-  let he := mkAppN (mkConst ``w_shift_mk)
+  let he := mkAppN (mkConst ``w_shift_mk.raw)
     #[tE, toExpr false, natLitShared tn, natLitShared td, natLitShared j, htE, reflBoolTrue]
   cnamedConst he false ((1 + 4 * j) * td) (4 * td) false (2 * tn) (4 * td)
 
@@ -540,7 +544,7 @@ meta def mkLogWNamed (tE htE : Expr) (tn td j D : ℕ) : MetaM CNamed := do
   withPhase "clog: named assembly" do
     let zlog := c.re.x.appArg!
     let base := cnamedOfParts zlog c
-    let hw := mkAppN (mkConst ``w_shift_mk)
+    let hw := mkAppN (mkConst ``w_shift_mk.raw)
       #[tE, toExpr false, natLitShared tn, natLitShared td, natLitShared j, htE, reflBoolTrue]
     let wSurface ← lemmaLhs hw
     let he := mkCongrArgC (mkConst ``Complex.log) wSurface zlog.appArg! hw
@@ -556,46 +560,46 @@ meta def mkStirlingNamed (tE htE : Expr) (tn td M N D : ℕ) : MetaM CNamed := d
   -- The Riemann–Siegel case uses N = 0 : `riemannSiegelThetaApproximant 2 0 t`
   let (heZmh, zNeg, zCn) :=
     if N == 0 then
-      (mkAppN (mkConst ``w_sub_half_zero_mk)
+      (mkAppN (mkConst ``w_sub_half_zero_mk.raw)
         #[tE, toExpr false, natLitShared tn, natLitShared td, htE, reflBoolTrue], true, td)
     else
-      (mkAppN (mkConst ``w_sub_half_mk)
+      (mkAppN (mkConst ``w_sub_half_mk.raw)
         #[tE, toExpr false, natLitShared tn, natLitShared td, natLitShared N, htE,
           reflBoolTrue, reflBoolTrue], false, (4 * N - 1) * td)
   let zmh ← cnamedConst heZmh zNeg zCn (4 * td) false (2 * tn) (4 * td)
   let mut acc ← cSubNamed (← cMulNamed zmh logW) wN
   -- ½·(log 2π : ℂ)
   let log2pi ← sealedConst "log 2π" D do
-    let heLog2pi := mkConst ``log_two_pi_eq
+    let heLog2pi := mkConst ``log_two_pi_eq.raw
     ofEqNearHe (← lemmaLhs heLog2pi) heLog2pi
       (← mkLogImageNear (← mulNear (← mkConstNear 2 1) (← mkPiNear D)) D)
   let log2piC ← cnamedOfReal log2pi
-  let halfC ← cnamedConst (mkConst ``half_c_mk) false 1 2 false 0 1
+  let halfC ← cnamedConst (mkConst ``half_c_mk.raw) false 1 2 false 0 1
   acc ← cAddNamed acc (← cMulNamed halfC log2piC)
   -- the correction sum
-  let mut ssum ← cnamedConst (mkApp (mkConst ``stirling_sum_base) wE) false 0 1 false 0 1
-  let hePowOne := mkApp (mkConst ``pow_one_c) wE
+  let mut ssum ← cnamedConst (mkApp (mkConst ``stirling_sum_base.raw) wE) false 0 1 false 0 1
+  let hePowOne := mkApp (mkConst ``pow_one_c.raw) wE
   let mut wpow ← cnamedOfEq (← lemmaLhs hePowOne) hePowOne wN
   for k in [1:M+1] do
     if k > 1 then
       for i in [2*k-2, 2*k-1] do
         let prod ← cMulNamed wpow wN
-        let heStep := mkAppN (mkConst ``pow_succ_c)
+        let heStep := mkAppN (mkConst ``pow_succ_c.raw)
           #[wE, natLitShared (i - 1), natLitShared i, reflBoolTrue]
         wpow ← cnamedOfEq (← lemmaLhs heStep) heStep prod
       wpow ← cnamedCheckpoint wpow
     let winv ← cInvNamed wpow D
-    let heZpow := mkAppN (mkConst ``zpow_one_sub_two_mul)
+    let heZpow := mkAppN (mkConst ``zpow_one_sub_two_mul.raw)
       #[wE, natLitShared k, natLitShared (2 * k - 1), reflBoolTrue, reflBoolTrue]
     let wz ← cnamedOfEq (← lemmaLhs heZpow) heZpow winv
     let (bLem, bneg, bn, bd) ← bernRealLemma k
-    let coeffHe := mkAppN (mkConst ``stirling_coeff_mk)
+    let coeffHe := mkAppN (mkConst ``stirling_coeff_mk.raw)
       #[natLitShared k, natLitShared bn, natLitShared bd, toExpr bneg, mkConst bLem,
         reflBoolTrue, reflBoolTrue]
     let coeff ← cnamedConst coeffHe bneg bn (bd * (2 * k * (2 * k - 1))) false 0 1
     let term ← cMulNamed coeff wz
     let sum ← cAddNamed ssum term
-    let heStep := mkAppN (mkConst ``stirling_sum_succ)
+    let heStep := mkAppN (mkConst ``stirling_sum_succ.raw)
       #[wE, natLitShared (k - 1), natLitShared k, reflBoolTrue]
     ssum ← cnamedOfEq (← lemmaLhs heStep) heStep sum
     if k % checkpointStride == 0 then
@@ -603,7 +607,7 @@ meta def mkStirlingNamed (tE htE : Expr) (tn td M N D : ℕ) : MetaM CNamed := d
   acc ← cAddNamed acc ssum
   -- rename the assembled body onto the compact `logGammaStirling M (w+N)` through a cited
   -- equality, so the kernel checks the gamma-series expansion once, in that lemma
-  let heStir := mkAppN (mkConst ``logGammaStirling_unfold) #[natLitShared M, wE]
+  let heStir := mkAppN (mkConst ``logGammaStirling_unfold.raw) #[natLitShared M, wE]
   cnamedOfEq (← lemmaLhs heStir) heStir acc
 
 /-- Enclosure of the named theta approximant
@@ -611,21 +615,21 @@ meta def mkStirlingNamed (tE htE : Expr) (tn td M N D : ℕ) : MetaM CNamed := d
 meta def mkThetaNamed (tE htE : Expr) (tn td M N D : ℕ) : MetaM RNear := do
   let S ← withPhase "theta: stirling" (mkStirlingNamed tE htE tn td M N D)
   let L ← withPhase "theta: log sum" do
-    let mut L ← cnamedConst (mkApp (mkConst ``log_sum_c_base) tE) false 0 1 false 0 1
+    let mut L ← cnamedConst (mkApp (mkConst ``log_sum_c_base.raw) tE) false 0 1 false 0 1
     for j in [0:N] do
       let lj ← withPhase "logsum: log leaf" (mkLogWNamed tE htE tn td j D)
       let sum ← withPhase "logsum: add" (cAddNamed L lj)
-      let heStep := mkAppN (mkConst ``log_sum_c_succ)
+      let heStep := mkAppN (mkConst ``log_sum_c_succ.raw)
         #[tE, natLitShared j, natLitShared (j + 1), reflBoolTrue]
       let lLhs := mkApp2 (mkConst ``logSumC) tE (natLitShared (j + 1))
       L ← withPhase "logsum: rename" (cnamedOfEq lLhs heStep sum)
       if (j + 1) % checkpointStride == 0 then
         L ← withPhase "logsum: checkpoint" (cnamedCheckpoint L)
-    let heLogEq := mkApp2 (mkConst ``log_sum_c_eq) tE (natLitShared N)
+    let heLogEq := mkApp2 (mkConst ``log_sum_c_eq.raw) tE (natLitShared N)
     cnamedOfEq (← lemmaLhs heLogEq) heLogEq L
   withPhase "theta: logπ + assemble" do
     let diff ← cSubNamed S L
-    let heTHalf := mkAppN (mkConst ``t_half_eq)
+    let heTHalf := mkAppN (mkConst ``t_half_eq.raw)
       #[tE, toExpr false, natLitShared tn, natLitShared td, htE]
     let tHalf ← ofEqNearHe (← lemmaLhs heTHalf) heTHalf (← mkConstNear tn (2 * td))
     let logPi ← sealedConst "log π" D do mkLogImageNear (← mkPiNear D) D
@@ -689,11 +693,11 @@ meta def mkReflR (e : Expr) : Expr :=
 meta def mkRPowNamed (base : RNear) (m : ℕ) : MetaM RNear := do
   unless 1 ≤ m do throwError "mkRPowNamed: m must be at least 1"
   let bE := base.x
-  let hePowOne := mkApp (mkConst ``pow_one_r) bE
+  let hePowOne := mkApp (mkConst ``pow_one_r.raw) bE
   let mut acc ← ofEqNearHe (← lemmaLhs hePowOne) hePowOne base
   for i in [2:m+1] do
     let prod ← mulNear acc base
-    let heStep := mkAppN (mkConst ``pow_succ_r)
+    let heStep := mkAppN (mkConst ``pow_succ_r.raw)
       #[bE, natLitShared (i - 1), natLitShared i, reflBoolTrue]
     acc ← ofEqNearHe (← lemmaLhs heStep) heStep prod
     if i % checkpointStride == 0 then
@@ -709,7 +713,7 @@ meta def mkNormNamed (x : CNamed) (D : ℕ) : MetaM RNear := do
 
 /-- Named enclosure of `(2π)^{2M}`, the power both theta error bounds divide by. -/
 meta def mkTwoPiPowNamed (M D : ℕ) : MetaM RNear := do
-  let heTwoPi := mkConst ``two_pi_eq
+  let heTwoPi := mkConst ``two_pi_eq.raw
   let twoPi ← ofEqNearHe (← lemmaLhs heTwoPi) heTwoPi (← mulNear (← mkConstNear 2 1) (← mkPiNear D))
   mkRPowNamed twoPi (2 * M)
 
@@ -720,13 +724,16 @@ meta def mkThetaErrNamed (M N D : ℕ) : MetaM RNear := do
   let A := Nat.factorial (2 * M + 1) * 4 ^ (2 * M)
   let B := 2 * M * (1 + 4 * N) ^ (2 * M)
   let raw ← mulNear (← mkConstNear A B) (← mkInvImageNear piPow D)
+  -- `hA`, `hB` (kept hypotheses) as `theta_err_eq.raw` spells them (`2 * M + 1` is
+  -- `Nat.add (Nat.mul 2 M) 1`)
   let twoM := natMulE (natLitShared 2) (natLitShared M)
+  let one := natLitShared 1
   let hA ← mkNatEvalAux
-    (natMulE (mkApp (mkConst ``factNat) (natSuccE twoM)) (natPowE (natLitShared 4) twoM)) A
+    (natMulE (mkApp (mkConst ``factNat.raw) (natAddE twoM one)) (natPowE (natLitShared 4) twoM)) A
   let hB ← mkNatEvalAux
-    (natMulE twoM (natPowE (natSuccE (natMulE (natLitShared 4) (natLitShared N)))
+    (natMulE twoM (natPowE (natAddE (natMulE (natLitShared 4) (natLitShared N)) one)
       twoM)) B
-  let he := mkAppN (mkConst ``theta_err_eq)
+  let he := mkAppN (mkConst ``theta_err_eq.raw)
     #[natLitShared M, natLitShared N, natLitShared A, natLitShared B, hA, hB, reflBoolTrue]
   let errLhs := mkApp2 (mkConst ``riemannSiegelThetaStirlingErrorBound)
     (natLitShared M) (natLitShared N)
@@ -739,20 +746,21 @@ meta def mkThetaErrNamed' (tE htE : Expr) (tn td M N D : ℕ) : MetaM RNear := d
   let A := Nat.factorial (2 * M + 1) * 2 ^ (2 * M + 1) * (16 * td ^ 2) ^ M
   let B := 2 * M * ((4 * N + 1) ^ 2 * td ^ 2 + 4 * tn ^ 2) ^ M
   let raw ← mulNear (← mkConstNear A B) (← mkInvImageNear piPow D)
+  -- `hA`, `hB` as `theta_err_eq'.raw` spells them
   let twoM := natMulE (natLitShared 2) (natLitShared M)
+  let twoM1 := natAddE twoM (natLitShared 1)
   let tdSq := natMulE (natLitShared td) (natLitShared td)
-  let fourN1 := natSuccE (natMulE (natLitShared 4) (natLitShared N))
+  let fourN1 := natAddE (natMulE (natLitShared 4) (natLitShared N)) (natLitShared 1)
   let hA ← mkNatEvalAux
     (natMulE
-      (natMulE (mkApp (mkConst ``factNat) (natSuccE twoM))
-        (natPowE (natLitShared 2) (natSuccE twoM)))
+      (natMulE (mkApp (mkConst ``factNat.raw) twoM1) (natPowE (natLitShared 2) twoM1))
       (natPowE (natMulE (natLitShared 16) tdSq) (natLitShared M))) A
   let hB ← mkNatEvalAux
     (natMulE twoM (natPowE
       (natAddE (natMulE (natMulE fourN1 fourN1) tdSq)
         (natMulE (natLitShared 4) (natMulE (natLitShared tn) (natLitShared tn))))
       (natLitShared M))) B
-  let he := mkAppN (mkConst ``theta_err_eq')
+  let he := mkAppN (mkConst ``theta_err_eq'.raw)
     #[tE, natLitShared tn, natLitShared td, natLitShared M, natLitShared N, natLitShared A,
       natLitShared B, htE, hA, hB, reflBoolTrue, reflBoolTrue]
   let errLhs := mkApp3 (mkConst ``riemannSiegelThetaStirlingErrorBound')
@@ -777,8 +785,8 @@ meta def mkErrStrongNamed (tE htE : Expr) (tn td M N D : ℕ) : MetaM RNear := d
     let (bLem, bneg, bn, bd) ← bernRealLemma (M + 1)
     let F := Nat.factorial (2 * (M + 1))
     let hF ← mkNatEvalAux
-      (mkApp (mkConst ``factNat) (natMulE (natLitShared 2) (natLitShared (M + 1)))) F
-    let coeffHe := mkAppN (mkConst ``bern_coeff_mk)
+      (mkApp (mkConst ``factNat.raw) (natMulE (natLitShared 2) (natLitShared (M + 1)))) F
+    let coeffHe := mkAppN (mkConst ``bern_coeff_mk.raw)
       #[natLitShared (M + 1), natLitShared bn, natLitShared bd, natLitShared F, toExpr bneg,
         mkConst bLem, hF, reflBoolTrue]
     let coeff ← cnamedConst coeffHe bneg bn (bd * F) false 0 1
@@ -786,15 +794,16 @@ meta def mkErrStrongNamed (tE htE : Expr) (tn td M N D : ℕ) : MetaM RNear := d
     let P := N ^ (1 + 2 * m)
     let npowRaw ← mkCpowIntCNear N (-(1 + 2 * m : ℤ)) (-(tn : ℤ)) td Dr
     let hP ← mkNatEvalAux
-      (natPowE (natLitShared N) (natSuccE (natMulE (natLitShared 2) (natLitShared m)))) P
-    let heNp := mkAppN (mkConst ``cpow_neg_s_sub_mk)
+      (natPowE (natLitShared N)
+        (natAddE (natLitShared 1) (natMulE (natLitShared 2) (natLitShared m)))) P
+    let heNp := mkAppN (mkConst ``cpow_neg_s_sub_mk.raw)
       #[tE, natLitShared tn, natLitShared td, natLitShared N, natLitShared m, natLitShared P, htE,
         reflBoolTrue, hP]
     let npow ← cnamedOfEq (← lemmaLhs heNp) heNp (← cnamedOfMk npowRaw)
     let inner ← cMulNamed (← cMulNamed coeff poch) npow
     let normC ← mkNormNamed inner Dr
     let zrbRaw ← mulNear (← mulNear normA (← mkConstNear 2 (1 + 2 * m))) normC
-    let heZrb := mkAppN (mkConst ``zrb_shape_eq)
+    let heZrb := mkAppN (mkConst ``zrb_shape_eq.raw)
       #[normA.x, normC.x, tE, natLitShared m]
     let zrb ← ofEqNearHe (← lemmaLhs heZrb) heZrb zrbRaw
     addNear (← mulNear θerr normζ) zrb
@@ -884,7 +893,7 @@ opposite signs (`neg_val`/`pos_val`); `who` prefixes the same-sign error. -/
 meta def mulNegOfSignsNear (who : String) (ra : RNear) (aE : Expr) (rb : RNear) (bE : Expr) :
     MetaM Expr := do
   let mkSignPf (x : Expr) (r : RNear) : Expr :=
-    mkAppN (mkConst (if r.neg then ``Real.IsNear.neg_val else ``Real.IsNear.pos_val))
+    mkAppN (mkConst (if r.neg then ``Real.IsNear.neg_val.raw else ``Real.IsNear.pos_val.raw))
       #[x, natLitShared r.cn, natLitShared r.cd, natLitShared r.rn, natLitShared r.rd, r.proof,
         reflBoolTrue, reflBoolTrue, reflBoolTrue]
   if ra.neg && !rb.neg then
@@ -936,7 +945,7 @@ meta def normGtMarginOk (hx he : RNear) : Bool :=
 
 /-- `norm_gt_of_isNear` at `x`, `e` with the enclosures `hx`, `he`. -/
 meta def mkNormGtOfIsNear (x e : Expr) (hx he : RNear) : Expr :=
-  mkAppN (mkConst ``norm_gt_of_isNear)
+  mkAppN (mkConst ``norm_gt_of_isNear.raw)
     #[x, e, toExpr hx.neg, toExpr he.neg, natLitShared hx.cn, natLitShared hx.cd,
       natLitShared hx.rn, natLitShared hx.rd, natLitShared he.cn, natLitShared he.cd,
       natLitShared he.rn, natLitShared he.rd, hx.proof, he.proof, reflBoolTrue, reflBoolTrue,
@@ -963,7 +972,7 @@ meta def hardyErrOkFullSite (s : HardyZSite) (D? : Option ℕ := none) : MetaM E
       mkAppN (mkConst ``hardyZErrorBoundStrong) #[natLitShared s.M, natLitShared s.N, s.tE]
   let pfStrong ← hardyErrOkSite s strong D?
   let rhs := mkAppN (mkConst ``hardyZErrorBoundEM) #[natLitShared s.M, natLitShared s.N, s.tE]
-  let glue := mkAppN (mkConst ``hardyZErrorBoundEM_le_strong)
+  let glue := mkAppN (mkConst ``hardyZErrorBoundEM_le_strong.raw)
     #[natLitShared s.M, natLitShared s.N, s.tE, reflBoolTrue]
   -- `hardyErrOkSite` proves `‖s.x‖ > strong`; build `‖s.x‖` directly (the ℝ `Norm` instance is
   -- `Real.norm`).
@@ -988,7 +997,7 @@ elab "hardy_error_ok_full" : tactic => do
 product). -/
 meta def mkIdxPiNamed (idx D : ℕ) : MetaM RNear := do
   let raw ← mulNear (← mkConstNear idx 1) (← mkPiNear D)
-  let he := mkApp (mkConst ``natCast_mul_pi_eq) (natLitShared idx)
+  let he := mkApp (mkConst ``natCast_mul_pi_eq.raw) (natLitShared idx)
   ofEqNearHe (← lemmaLhs he) he raw
 
 /-- Named enclosure of `riemannSiegelThetaApproximant M N t`: `mkThetaNamed` renamed through
@@ -998,7 +1007,7 @@ meta def mkThetaApproxNamed (tE htE : Expr) (tn td M N D : ℕ) : MetaM RNear :=
   let x := mkAppN (mkConst ``riemannSiegelThetaApproximant) #[natLitShared M, natLitShared N, tE]
   -- cite the proven unfolding of the approximant so the kernel matches the rename by the lemma's
   -- stated type
-  let he := mkAppN (mkConst ``riemannSiegelThetaApproximant_named)
+  let he := mkAppN (mkConst ``riemannSiegelThetaApproximant_named.raw)
     #[natLitShared M, natLitShared N, tE]
   ofEqNearAt x he θ
 
@@ -1059,7 +1068,7 @@ elab "gram_bound" : tactic => do
   unless eUp < xLo do
     throwError "gram_bound: the theta margin does not clear the error bound; \
       widen the bracket or increase M or N"
-  let pf := mkAppN (mkConst ``gt_of_isNear)
+  let pf := mkAppN (mkConst ``gt_of_isNear.raw)
     #[lhs, rhs, toExpr x.neg, toExpr e.neg, natLitShared x.cn, natLitShared x.cd, natLitShared x.rn,
       natLitShared x.rd, natLitShared e.cn, natLitShared e.cd, natLitShared e.rn, natLitShared e.rd,
       x.proof, e.proof, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue]

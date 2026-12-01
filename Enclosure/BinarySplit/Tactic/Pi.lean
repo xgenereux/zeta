@@ -37,7 +37,7 @@ meta def mkPiProof (E : ℕ) : MetaM (ℕ × ℕ × Expr) := do
   let a₁ ← mkBoundAux (mkIsNearTy (mkRealFn ``Real.arctan (mkCastDivR 1 5)) false c₁ Q 1 D) h₁
   let a₂ ← mkBoundAux (mkIsNearTy (mkRealFn ``Real.arctan (mkCastDivR 1 239)) false c₂ Q 1 D) h₂
   let P := 16 * c₁ - 4 * c₂
-  let app := mkAppN (mkConst ``pi_combine)
+  let app := mkAppN (mkConst ``pi_combine.raw)
     #[natLitShared c₁, natLitShared c₂, natLitShared Q, natLitShared D, natLitShared E,
       natLitShared P,
       reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, a₁, a₂]
@@ -89,22 +89,22 @@ Fixed-precision `IsNear` enclosures of `π`, each kernel-checked once and refere
 fresh Machin certificate. -/
 
 /-- `π` to `1/10¹⁵` as an `IsNear` enclosure with literal dyadic fields. -/
-theorem pi_near_15 :
+@[kernel_reduce] theorem pi_near_15 :
     Real.IsNear Real.pi false (piNum% 1000000000000000) (piDen% 1000000000000000)
-      (nat_lit 1) (nat_lit 1000000000000000) :=
+      1 1000000000000000 :=
   pi_near% 1000000000000000
 
 /-- `π` to `1/10⁵⁰` as an `IsNear` enclosure with literal dyadic fields. -/
-theorem pi_near_50 :
+@[kernel_reduce] theorem pi_near_50 :
     Real.IsNear Real.pi
       false (piNum% 100000000000000000000000000000000000000000000000000)
       (piDen% 100000000000000000000000000000000000000000000000000)
-      (nat_lit 1) (nat_lit 100000000000000000000000000000000000000000000000000) :=
+      1 100000000000000000000000000000000000000000000000000 :=
   pi_near% 100000000000000000000000000000000000000000000000000
 
 open Lean Elab Term Meta in
 /-- `mkConstTier?` for `π` (tiers `pi_near_15`, `pi_near_50`). -/
 meta def mkPiTier? (E : ℕ) (weaken : Bool := false) : MetaM (Option (ℕ × ℕ × ℕ × Expr)) :=
-  mkConstTier? (mkConst ``Real.pi) ``pi_near_15 ``pi_near_50 piVal E weaken
+  mkConstTier? (mkConst ``Real.pi) ``pi_near_15.raw ``pi_near_50.raw piVal E weaken
 
 end BSN

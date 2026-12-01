@@ -55,7 +55,7 @@ theorem sinEven_fold_term (u v i : ℕ) (hv : v ≠ 0) :
     ∏ k ∈ Finset.Ico 0 (i + 1), ((sinEvenP u k : ℚ) / (sinEvenQ v k))
       = (u : ℚ) ^ (4 * (i + 1)) / ((v : ℚ) ^ (4 * (i + 1)) * (4 * (i + 1) + 1).factorial) := by
   rw [← Finset.range_eq_Ico]
-  simp only [sinEvenP, sinEvenQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+  simp only [sinEvenP, sinEvenQ]
   rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_range]
   have hden : (∏ k ∈ Finset.range (i + 1),
       ((v ^ 4 * ((4 * k + 2) * (4 * k + 3) * (4 * k + 4) * (4 * k + 5)) : ℕ) : ℚ))
@@ -79,7 +79,7 @@ theorem sinEven_value (u v M T Q P : ℕ) (hv : v ≠ 0) (hM : 1 ≤ M)
       = ∑ j ∈ Finset.range M,
           (u : ℚ) ^ (4 * j + 1) / ((v : ℚ) ^ (4 * j + 1) * (4 * j + 1).factorial) := by
   have hqne : ∀ i, sinEvenQ v i ≠ 0 := by
-    intro i; simp only [sinEvenQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+    intro i; simp only [sinEvenQ]
     exact Nat.mul_ne_zero (pow_ne_zero 4 hv) (by positivity)
   obtain ⟨hQ0, hspec⟩ := binarySplit_range_spec hqne h
   rw [Finset.sum_congr rfl (fun i _ ↦ sinEven_fold_term u v i hv)] at hspec
@@ -105,7 +105,7 @@ theorem sinOdd_fold_term (u v i : ℕ) (hv : v ≠ 0) :
     ∏ k ∈ Finset.Ico 0 (i + 1), ((sinOddP u k : ℚ) / (sinOddQ v k))
       = 6 * (u : ℚ) ^ (4 * (i + 1)) / ((v : ℚ) ^ (4 * (i + 1)) * (4 * (i + 1) + 3).factorial) := by
   rw [← Finset.range_eq_Ico]
-  simp only [sinOddP, sinOddQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+  simp only [sinOddP, sinOddQ]
   rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_range]
   have hden : (∏ k ∈ Finset.range (i + 1),
       ((v ^ 4 * ((4 * k + 4) * (4 * k + 5) * (4 * k + 6) * (4 * k + 7)) : ℕ) : ℚ))
@@ -133,7 +133,7 @@ theorem sinOdd_value (u v M T Q P : ℕ) (hv : v ≠ 0) (hM : 1 ≤ M)
       = ∑ j ∈ Finset.range M,
           (u : ℚ) ^ (4 * j + 3) / ((v : ℚ) ^ (4 * j + 3) * (4 * j + 3).factorial) := by
   have hqne : ∀ i, sinOddQ v i ≠ 0 := by
-    intro i; simp only [sinOddQ, Nat.mul_eq, Nat.pow_eq, Nat.add_eq]
+    intro i; simp only [sinOddQ]
     exact Nat.mul_ne_zero (pow_ne_zero 4 hv) (by positivity)
   obtain ⟨hQ0, hspec⟩ := binarySplit_range_spec hqne h
   rw [Finset.sum_congr rfl (fun i _ ↦ sinOdd_fold_term u v i hv)] at hspec
@@ -158,30 +158,22 @@ theorem sinOdd_value (u v M T Q P : ℕ) (hv : v ≠ 0) (hM : 1 ≤ M)
 /-- Enclosure for `sin(u/v)` via binary splitting. `sin = E − O` from two `binarySplit`
 certificates; even `u(Qe+Te)/(v·Qe)`, odd `u³(Qo+To)/(6v³·Qo)`; signed centre `±cn/Q`. -/
 theorem sin_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn : ℕ)
-    (hu : u.blt (((Nat.mul 2 (Nat.mul 2 M)).add 2).mul v))
-    (hu2 : (Nat.mul 2 (u.pow 2)).ble ((((Nat.mul 2 (Nat.mul 2 M)).add 2).pow 2).mul (v.pow 2)))
-    (hQe : Nat.ble 1 Qe) (hQo : Nat.ble 1 Qo) (hD : Nat.ble 1 D) (hv : Nat.ble 1 v) (hM :
-          Nat.ble 1 M)
-    (hMm : (Mm.succ).beq M)
-    (heven : binarySplit (sinEvenP u) (sinEvenQ v) (nat_lit 0) Mm = (Te, Qe, Pe))
-    (hodd : binarySplit (sinOddP u) (sinOddQ v) (nat_lit 0) Mm = (To, Qo, Po))
-    (htail : ((Nat.mul 2 (u.pow ((Nat.mul 2 (Nat.mul 2 M)).succ))).mul (Nat.mul 2 D)).ble
-      ((v.mul Qe).mul (sinEvenQ v Mm)))
-    (hr1 : (((numPos neg cn).mul ((v.mul Qe).mul ((Nat.mul 6 (v.pow 3)).mul Qo))).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)).ble
-      ((((u.mul (Qe.add Te)).mul ((Nat.mul 6 (v.pow 3)).mul Qo)).mul Q).add
-        ((numNeg neg cn).mul ((v.mul Qe).mul ((Nat.mul 6 (v.pow 3)).mul Qo)))) = true)
-    (hr2 : ((((u.mul (Qe.add Te)).mul ((Nat.mul 6 (v.pow 3)).mul Qo)).mul Q).add
-        ((numNeg neg cn).mul ((v.mul Qe).mul ((Nat.mul 6 (v.pow 3)).mul Qo)))).blt
-      ((((numPos neg cn).succ).mul ((v.mul Qe).mul ((Nat.mul 6 (v.pow 3)).mul Qo))).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)) = true)
-    (hQ : (Nat.mul 2 D).ble Q) :
+    (hu : u < (2 * (2 * M) + 2) * v)
+    (hu2 : 2 * u ^ 2 ≤ (2 * (2 * M) + 2) ^ 2 * v ^ 2)
+    (hQe : 1 ≤ Qe) (hQo : 1 ≤ Qo) (hD : 1 ≤ D) (hv : 1 ≤ v) (hM : 1 ≤ M)
+    (hMm : Mm + 1 = M)
+    (heven : binarySplit (sinEvenP u) (sinEvenQ v) 0 Mm = (Te, Qe, Pe))
+    (hodd : binarySplit (sinOddP u) (sinOddQ v) 0 Mm = (To, Qo, Po))
+    (htail : 2 * u ^ (2 * (2 * M) + 1) * (2 * D) ≤ v * Qe * sinEvenQ v Mm)
+    (hr1 : numPos neg cn * (v * Qe * (6 * v ^ 3 * Qo)) + u ^ 3 * (Qo + To) * (v * Qe) * Q
+      ≤ u * (Qe + Te) * (6 * v ^ 3 * Qo) * Q + numNeg neg cn * (v * Qe * (6 * v ^ 3 * Qo)))
+    (hr2 : u * (Qe + Te) * (6 * v ^ 3 * Qo) * Q + numNeg neg cn * (v * Qe * (6 * v ^ 3 * Qo))
+      < (numPos neg cn + 1) * (v * Qe * (6 * v ^ 3 * Qo)) + u ^ 3 * (Qo + To) * (v * Qe) * Q)
+    (hQ : 2 * D ≤ Q) :
     Real.IsNear (Real.sin ((u : ℝ) / v)) neg cn Q 1 D := by
-  have hMm' : Mm = M - 1 := by
-    have h : Mm + 1 = M := Nat.eq_of_beq_eq_true hMm
-    lia
+  have hMm' : Mm = M - 1 := by lia
   subst hMm'
-  have hMpos : 1 ≤ M := Nat.le_of_ble_eq_true hM
+  have hMpos : 1 ≤ M := hM
   -- `v · Qe · sinEvenQ v (M-1) = v^(4M+1)·(4M+1)!`: the even split's denominator times its next
   -- leaf is `∏_{k<M} sinEvenQ v k = v^(4M)·(4M+1)!`, and the leading `u/v` factor contributes one
   -- more `v`.
@@ -191,13 +183,13 @@ theorem sin_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn
       have h := (binarySplit_PQ (p := sinEvenP u) (q := sinEvenQ v) (m := 0) (n := M - 1)).2
       rw [heven, ← Finset.range_eq_Ico] at h; exact h
     rw [hQeprod, ← Finset.prod_range_succ, show M - 1 + 1 = M from by lia]
-    simp only [sinEvenQ, Nat.pow_eq, Nat.mul_eq, Nat.add_eq]
+    simp only [sinEvenQ]
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, ← pow_mul, prod_even_denom,
       show 2 * (2 * M) + 1 = 4 * M + 1 from by ring, pow_succ]
     ring
-  have hvN : 0 < v := pos_of_ble hv
-  have hQeN : 0 < Qe := pos_of_ble hQe
-  have hQoN : 0 < Qo := pos_of_ble hQo
+  have hvN : 0 < v := hv
+  have hQeN : 0 < Qe := hQe
+  have hQoN : 0 < Qo := hQo
   have hvne : v ≠ 0 := hvN.ne'
   have hvalE := sinEven_value u v M Te Qe Pe hvne hMpos heven.symm
   have hvalO := sinOdd_value u v M To Qo Po hvne hMpos hodd.symm
@@ -212,9 +204,8 @@ theorem sin_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn
     have e2 : 2 * (2 * j + 1) + 1 = 4 * j + 3 := by ring
     rw [e1, e2, s1, s2, div_pow, div_pow]
     ring
-  simp only [Nat.blt_eq, Nat.ble_eq, Nat.add_eq, Nat.mul_eq, Nat.pow_eq] at hu hu2 htail
-  have hDr : (0 : ℝ) < D := pos_real_of_ble hD
-  have hvr : (0 : ℝ) < v := pos_real_of_ble hv
+  have hDr : (0 : ℝ) < D := Nat.cast_pos.mpr hD
+  have hvr : (0 : ℝ) < v := Nat.cast_pos.mpr hv
   have hvalR : (((u * (Qe + Te) : ℕ) : ℝ) / ((v * Qe : ℕ) : ℝ)
         - ((u ^ 3 * (Qo + To) : ℕ) : ℝ) / ((6 * v ^ 3 * Qo : ℕ) : ℝ))
       = ∑ i ∈ Finset.range (2 * M),
@@ -256,46 +247,38 @@ theorem sin_dyadic_bound (u v M Mm Q D Te Qe Pe To Qo Po : ℕ) (neg : Bool) (cn
 Variants of `sin_dyadic_bound` with the centre sign baked in as plain `ℕ` comparisons. -/
 
 /-- `sin_dyadic_bound` with the centre sign `false` (nonnegative value) baked in. -/
-theorem sin_dyadic_bound_f
-    (v : ℕ) (hv : Nat.ble 1 v) (Q D : ℕ) (hD : Nat.ble 1 D) (hQ : (Nat.mul 2 D).ble Q) (M : ℕ)
-    (hM : Nat.ble 1 M) (Mm : ℕ) (hMm : (Mm.succ).beq M) (Qe : ℕ) (hQe : Nat.ble 1 Qe) (Qo : ℕ)
-    (hQo : Nat.ble 1 Qo) (Te Pe To Po u : ℕ)
-    (hu : u.blt (((Nat.mul 2 (Nat.mul 2 M)).add 2).mul v))
-    (hu2 : (Nat.mul 2 (u.pow 2)).ble ((((Nat.mul 2 (Nat.mul 2 M)).add 2).pow 2).mul (v.pow 2)))
-    (htail : ((Nat.mul 2 (u.pow ((Nat.mul 2 (Nat.mul 2 M)).succ))).mul (Nat.mul 2 D)).ble
-      ((v.mul Qe).mul (sinEvenQ v Mm)))
+@[kernel_reduce] theorem sin_dyadic_bound_f
+    (v : ℕ) (hv : 1 ≤ v) (Q D : ℕ) (hD : 1 ≤ D) (hQ : 2 * D ≤ Q) (M : ℕ)
+    (hM : 1 ≤ M) (Mm : ℕ) (hMm : Mm + 1 = M) (Qe : ℕ) (hQe : 1 ≤ Qe) (Qo : ℕ)
+    (hQo : 1 ≤ Qo) (Te Pe To Po u : ℕ)
+    (hu : u < (2 * (2 * M) + 2) * v)
+    (hu2 : 2 * u ^ 2 ≤ (2 * (2 * M) + 2) ^ 2 * v ^ 2)
+    (htail : 2 * u ^ (2 * (2 * M) + 1) * (2 * D) ≤ v * Qe * sinEvenQ v Mm)
     (cn : ℕ)
-    (hr1 : ((cn.mul ((v.mul Qe).mul ((Nat.mul 6 (v.pow 3)).mul Qo))).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)).ble
-      (((u.mul (Qe.add Te)).mul ((Nat.mul 6 (v.pow 3)).mul Qo)).mul Q) = true)
-    (hr2 : ((((u.mul (Qe.add Te)).mul ((Nat.mul 6 (v.pow 3)).mul Qo)).mul Q)).blt
-      ((((cn.succ)).mul ((v.mul Qe).mul ((Nat.mul 6 (v.pow 3)).mul Qo))).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)) = true)
-    (heven : binarySplit (sinEvenP u) (sinEvenQ v) (nat_lit 0) Mm = (Te, Qe, Pe))
-    (hodd : binarySplit (sinOddP u) (sinOddQ v) (nat_lit 0) Mm = (To, Qo, Po)) :
+    (hr1 : cn * (v * Qe * (6 * v ^ 3 * Qo)) + u ^ 3 * (Qo + To) * (v * Qe) * Q
+      ≤ u * (Qe + Te) * (6 * v ^ 3 * Qo) * Q)
+    (hr2 : u * (Qe + Te) * (6 * v ^ 3 * Qo) * Q
+      < (cn + 1) * (v * Qe * (6 * v ^ 3 * Qo)) + u ^ 3 * (Qo + To) * (v * Qe) * Q)
+    (heven : binarySplit (sinEvenP u) (sinEvenQ v) 0 Mm = (Te, Qe, Pe))
+    (hodd : binarySplit (sinOddP u) (sinOddQ v) 0 Mm = (To, Qo, Po)) :
     Real.IsNear (Real.sin ((u : ℝ) / v)) false cn Q 1 D :=
   sin_dyadic_bound u v M Mm Q D Te Qe Pe To Qo Po false cn hu hu2 hQe hQo hD hv hM hMm
     heven hodd htail (roundLo_false hr1) (roundHi_false hr2) hQ
 
 /-- `sin_dyadic_bound` with the centre sign `true` (negative value) baked in. -/
-theorem sin_dyadic_bound_t (u v M Mm Q D Te Qe Pe To Qo Po cn : ℕ)
-    (hu : u.blt (((Nat.mul 2 (Nat.mul 2 M)).add 2).mul v))
-    (hu2 : (Nat.mul 2 (u.pow 2)).ble ((((Nat.mul 2 (Nat.mul 2 M)).add 2).pow 2).mul (v.pow 2)))
-    (hQe : Nat.ble 1 Qe) (hQo : Nat.ble 1 Qo) (hD : Nat.ble 1 D) (hv : Nat.ble 1 v) (hM :
-          Nat.ble 1 M)
-    (hMm : (Mm.succ).beq M)
-    (heven : binarySplit (sinEvenP u) (sinEvenQ v) (nat_lit 0) Mm = (Te, Qe, Pe))
-    (hodd : binarySplit (sinOddP u) (sinOddQ v) (nat_lit 0) Mm = (To, Qo, Po))
-    (htail : ((Nat.mul 2 (u.pow ((Nat.mul 2 (Nat.mul 2 M)).succ))).mul (Nat.mul 2 D)).ble
-      ((v.mul Qe).mul (sinEvenQ v Mm)))
-    (hr1 : (((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)).ble
-      ((((u.mul (Qe.add Te)).mul ((Nat.mul 6 (v.pow 3)).mul Qo)).mul Q).add
-        (cn.mul ((v.mul Qe).mul ((Nat.mul 6 (v.pow 3)).mul Qo)))) = true)
-    (hr2 : ((((u.mul (Qe.add Te)).mul ((Nat.mul 6 (v.pow 3)).mul Qo)).mul Q).add
-        (cn.mul ((v.mul Qe).mul ((Nat.mul 6 (v.pow 3)).mul Qo)))).blt
-      ((((v.mul Qe).mul ((Nat.mul 6 (v.pow 3)).mul Qo))).add
-        ((((u.pow 3).mul (Qo.add To)).mul (v.mul Qe)).mul Q)) = true)
-    (hQ : (Nat.mul 2 D).ble Q) :
+@[kernel_reduce] theorem sin_dyadic_bound_t (u v M Mm Q D Te Qe Pe To Qo Po cn : ℕ)
+    (hu : u < (2 * (2 * M) + 2) * v)
+    (hu2 : 2 * u ^ 2 ≤ (2 * (2 * M) + 2) ^ 2 * v ^ 2)
+    (hQe : 1 ≤ Qe) (hQo : 1 ≤ Qo) (hD : 1 ≤ D) (hv : 1 ≤ v) (hM : 1 ≤ M)
+    (hMm : Mm + 1 = M)
+    (heven : binarySplit (sinEvenP u) (sinEvenQ v) 0 Mm = (Te, Qe, Pe))
+    (hodd : binarySplit (sinOddP u) (sinOddQ v) 0 Mm = (To, Qo, Po))
+    (htail : 2 * u ^ (2 * (2 * M) + 1) * (2 * D) ≤ v * Qe * sinEvenQ v Mm)
+    (hr1 : u ^ 3 * (Qo + To) * (v * Qe) * Q
+      ≤ u * (Qe + Te) * (6 * v ^ 3 * Qo) * Q + cn * (v * Qe * (6 * v ^ 3 * Qo)))
+    (hr2 : u * (Qe + Te) * (6 * v ^ 3 * Qo) * Q + cn * (v * Qe * (6 * v ^ 3 * Qo))
+      < v * Qe * (6 * v ^ 3 * Qo) + u ^ 3 * (Qo + To) * (v * Qe) * Q)
+    (hQ : 2 * D ≤ Q) :
     Real.IsNear (Real.sin ((u : ℝ) / v)) true cn Q 1 D :=
   sin_dyadic_bound u v M Mm Q D Te Qe Pe To Qo Po true cn hu hu2 hQe hQo hD hv hM hMm
     heven hodd htail (roundLo_true hr1) (roundHi_true hr2) hQ

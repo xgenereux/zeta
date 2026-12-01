@@ -250,9 +250,9 @@ def gen_fold(refs: list[BatchRef], name: Callable[[BatchRef], str] = batch_theor
     for prev, cur in zip(refs, refs[1:]):
         total += cur.count
         bn, bd = cur.last
-        step = f"  BatchSpec.append {fold(prev)} {name(cur)} rfl rfl rfl"
+        step = f"  BatchSpec.append.raw {fold(prev)} {name(cur)} rfl rfl rfl"
         if len(step) > 100:
-            step = f"  BatchSpec.append {fold(prev)}\n    {name(cur)} rfl rfl rfl"
+            step = f"  BatchSpec.append.raw {fold(prev)}\n    {name(cur)} rfl rfl rfl"
         parts.append(
             f"/-- The zeros of every batch up to {cur.qual}. -/\n"
             f"theorem {fold(cur)} : BatchSpec {total} {a0} {ad0} {bn} {bd} :=\n"

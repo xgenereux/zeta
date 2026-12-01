@@ -11,10 +11,10 @@ public import Zeta.Zeros.Certificates.Basic
 # Folding batch statements
 
 `BatchSpec.append` concatenates two batches at the level of their exported statements: from
-`BatchSpec n₁ a … b …` and `BatchSpec n₂ c … e …` and one cross-multiplied `Nat.ble` for the seam
+`BatchSpec n₁ a … b …` and `BatchSpec n₂ c … e …` and one cross-multiplied comparison for the seam
 `b ≤ c`, it concludes `BatchSpec (n₁ + n₂) a … e …`. The generated assembler folds the batches
-through it one prefix theorem at a time, so each step is `O(1)` and states its count and boundary
-as literals.
+through `BatchSpec.append.raw` one prefix theorem at a time, so each step is `O(1)` and states its
+count and boundary as literals.
 
 This lives apart from `Basic` because every batch module imports `Basic` (through the certificate
 metaprogram), while only the assembler needs the fold.
@@ -24,10 +24,11 @@ metaprogram), while only the assembler needs the fold.
 namespace Zeta.Certificates
 
 /-- Append two batch statements. The seam is the exported boundary `bn/bd ≤ cn/cd`, as one
-cross-multiplied `Nat.ble` on the literals. -/
+cross-multiplied comparison of the literals. -/
+@[kernel_reduce]
 theorem BatchSpec.append {n₁ an ad bn bd n₂ cn cd en ed : ℕ} (h₁ : BatchSpec n₁ an ad bn bd)
-    (h₂ : BatchSpec n₂ cn cd en ed) (hbd : Nat.ble 1 bd = true) (hcd : Nat.ble 1 cd = true)
-    (hseam : Nat.ble (bn.mul cd) (cn.mul bd) = true) : BatchSpec (n₁ + n₂) an ad en ed := by
+    (h₂ : BatchSpec n₂ cn cd en ed) (hbd : 1 ≤ bd) (hcd : 1 ≤ cd)
+    (hseam : bn * cd ≤ cn * bd) : BatchSpec (n₁ + n₂) an ad en ed := by
   obtain ⟨C, hCl, hCh, hCt⟩ := h₁
   obtain ⟨D, hDl, hDh, hDt⟩ := h₂
   have hC : C.intervals ≠ [] := by intro he; rw [he] at hCh; simp at hCh

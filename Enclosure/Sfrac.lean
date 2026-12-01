@@ -16,6 +16,7 @@ public import Mathlib.Tactic.GCongr
 public import Mathlib.Tactic.Abel
 public import Mathlib.Tactic.Bound
 public import Mathlib.Tactic.Module
+public import KernelReduce
 
 /-!
 # The signed rational `sfrac`
@@ -24,8 +25,9 @@ The signed rational `sfrac neg cn cd = ±cn/cd` (a ratio of naturals with the si
 `Bool`), its recasting lemmas `<surface form> = sfrac neg num den` (the vocabulary of the rational
 recogniser) and its positivity and comparison lemmas.
 
-Depends only on Mathlib. It is the base of the `Enclosure` namespace: the interval-arithmetic layer
-(`Enclosure.*`) and the binary-split engine (`Enclosure.BinarySplit.Basic`) build on it.
+Depends only on Mathlib and `KernelReduce`. It is the base of the `Enclosure` namespace: the
+interval-arithmetic layer (`Enclosure.*`) and the binary-split engine
+(`Enclosure.BinarySplit.Basic`) build on it.
 -/
 @[expose] public section
 
@@ -48,9 +50,8 @@ theorem sfrac_false_div (cn cd : ℕ) : sfrac false cn cd = (cn : ℝ) / cd := b
 theorem sfrac_true_div (cn cd : ℕ) : sfrac true cn cd = (-(cn : ℝ)) / cd := by simp [sfrac, neg_div]
 
 /-- Decimal literal `OfScientific m true e` (`= m·10⁻ᵉ`) as the fraction `↑m/↑v` with `v = 10^e`. -/
-theorem ofScientific_dyadic_arg (m e v : ℕ) (hv : (Nat.pow 10 e).beq v = true) :
+theorem ofScientific_dyadic_arg (m e v : ℕ) (hv : 10 ^ e = v) :
     (OfScientific.ofScientific m true e : ℝ) = (m : ℝ) / (v : ℝ) := by
-  have hv : 10 ^ e = v := Nat.eq_of_beq_eq_true hv
   subst hv
   rw [NNRatCast.ofScientific_eq_ite]
   simp
@@ -59,27 +60,27 @@ theorem ofScientific_dyadic_arg (m e v : ℕ) (hv : (Nat.pow 10 e).beq v = true)
 
 /-- An integer atom `↑n` as a signed fraction; it also matches numerals `≥ 2`, whose `OfNat` literal
 is defeq to `↑n`. -/
-theorem sfrac_natCast (n : ℕ) : (n : ℝ) = sfrac false n 1 := by simp [sfrac]
+@[kernel_reduce] theorem sfrac_natCast (n : ℕ) : (n : ℝ) = sfrac false n 1 := by simp [sfrac]
 
 /-- The literal `0`, in the goal's `OfNat` form. -/
-theorem sfrac_zero_eq : (0 : ℝ) = sfrac false (nat_lit 0) (nat_lit 1) := by simp [sfrac]
+@[kernel_reduce] theorem sfrac_zero_eq : (0 : ℝ) = sfrac false 0 1 := by simp [sfrac]
 
 /-- The literal `1`, in the goal's `OfNat` form. -/
-theorem sfrac_one_eq : (1 : ℝ) = sfrac false (nat_lit 1) (nat_lit 1) := by simp [sfrac]
+@[kernel_reduce] theorem sfrac_one_eq : (1 : ℝ) = sfrac false 1 1 := by simp [sfrac]
 
 /-- Negation flips the sign flag. -/
 theorem sfrac_neg_eq (x : ℝ) (neg : Bool) (num den : ℕ) (h : x = sfrac neg num den) :
     -x = sfrac (!neg) num den := by rw [h, sfrac_not]
 
 /-- A quotient of two signed integers `±an / ±bn` is the signed fraction with `xor`-ed sign. -/
-theorem sfrac_div_eq (na nb : ℝ) (an bn : ℕ) (aneg bneg : Bool)
+@[kernel_reduce] theorem sfrac_div_eq (na nb : ℝ) (an bn : ℕ) (aneg bneg : Bool)
     (hn : na = sfrac aneg an 1) (hd : nb = sfrac bneg bn 1) :
     na / nb = sfrac (aneg != bneg) an bn := by
   rw [hn, hd]
   cases aneg <;> cases bneg <;> simp [sfrac] <;> ring
 
 /-- A decimal literal `OfScientific m true e` (`= m·10⁻ᵉ`, `v = 10^e`) as `sfrac false m v`. -/
-theorem sfrac_ofScientific_eq (m e v : ℕ) (hv : (Nat.pow 10 e).beq v = true) :
+@[kernel_reduce] theorem sfrac_ofScientific_eq (m e v : ℕ) (hv : 10 ^ e = v) :
     (OfScientific.ofScientific m true e : ℝ) = sfrac false m v := by
   rw [ofScientific_dyadic_arg m e v hv]; simp [sfrac]
 
@@ -88,31 +89,25 @@ theorem sfrac_ofScientific_eq (m e v : ℕ) (hv : (Nat.pow 10 e).beq v = true) :
 theorem pos_of_ble {n : ℕ} (h : Nat.ble 1 n = true) : 0 < n :=
   Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_of_ble_eq_true h)
 
-/-- `(0:ℝ) < n` from a `Nat.ble 1 n` side condition; see `pos_of_ble`. -/
-theorem pos_real_of_ble {n : ℕ} (h : Nat.ble 1 n = true) : (0 : ℝ) < n := by
-  exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_of_ble_eq_true h)
-
 /-- Strict comparison of two nonnegative rational-literal reals through their `sfrac` forms, by one
-cross-multiplied `Nat.blt`. -/
+cross-multiplied comparison. -/
 theorem dec_lt_dec {a b : ℝ} (an av bn bv : ℕ)
     (ha : a = sfrac false an av) (hb : b = sfrac false bn bv)
-    (hav : Nat.ble 1 av = true) (hbv : Nat.ble 1 bv = true)
-    (h : Nat.blt (an.mul bv) (bn.mul av) = true) : a < b := by
+    (hav : 1 ≤ av) (hbv : 1 ≤ bv)
+    (h : an * bv < bn * av) : a < b := by
   subst ha hb
-  simp only [Nat.blt_eq, Nat.mul_eq] at h
   rw [sfrac_false_div, sfrac_false_div,
-    div_lt_div_iff₀ (pos_real_of_ble hav) (pos_real_of_ble hbv)]
+    div_lt_div_iff₀ (Nat.cast_pos.mpr hav) (Nat.cast_pos.mpr hbv)]
   exact_mod_cast h
 
-/-- The `≤` twin of `dec_lt_dec`: one cross-multiplied `Nat.ble`. -/
-theorem dec_le_dec {a b : ℝ} (an av bn bv : ℕ)
+/-- The `≤` twin of `dec_lt_dec`: one cross-multiplied comparison. -/
+@[kernel_reduce] theorem dec_le_dec {a b : ℝ} (an av bn bv : ℕ)
     (ha : a = sfrac false an av) (hb : b = sfrac false bn bv)
-    (hav : Nat.ble 1 av = true) (hbv : Nat.ble 1 bv = true)
-    (h : Nat.ble (an.mul bv) (bn.mul av) = true) : a ≤ b := by
+    (hav : 1 ≤ av) (hbv : 1 ≤ bv)
+    (h : an * bv ≤ bn * av) : a ≤ b := by
   subst ha hb
-  simp only [Nat.ble_eq, Nat.mul_eq] at h
   rw [sfrac_false_div, sfrac_false_div,
-    div_le_div_iff₀ (pos_real_of_ble hav) (pos_real_of_ble hbv)]
+    div_le_div_iff₀ (Nat.cast_pos.mpr hav) (Nat.cast_pos.mpr hbv)]
   exact_mod_cast h
 
 /-- A real equal to a `false`-signed `sfrac` literal is nonnegative. -/
@@ -128,16 +123,14 @@ theorem sfrac_ratCast_natDiv (p Q : ℕ) : (((p : ℚ) / (Q : ℚ) : ℚ) : ℝ)
 
 /-- The real cast of a signed dyadic `ℚ` value `(↑mp − ↑mn)/↑Q` (the `mkSignedDyadic` shape) when
 `mp ≥ mn`: sign `false`, magnitude `mp − mn`. -/
-theorem sfrac_ratCast_intSub_nonneg (mp mn Q : ℕ) (hge : Nat.ble mn mp = true) :
+@[kernel_reduce] theorem sfrac_ratCast_intSub_nonneg (mp mn Q : ℕ) (hge : mn ≤ mp) :
     (((((mp : ℤ) - (mn : ℤ) : ℤ) : ℚ) / (Q : ℚ) : ℚ) : ℝ) = sfrac false (mp - mn) Q := by
-  simp only [Nat.ble_eq] at hge
   rw [sfrac_false_div]; push_cast [Nat.cast_sub hge]; ring
 
 /-- The real cast of a signed dyadic `ℚ` value `(↑mp − ↑mn)/↑Q` when `mp ≤ mn`: sign `true`,
 magnitude `mn − mp`. -/
-theorem sfrac_ratCast_intSub_neg (mp mn Q : ℕ) (hle : Nat.ble mp mn = true) :
+@[kernel_reduce] theorem sfrac_ratCast_intSub_neg (mp mn Q : ℕ) (hle : mp ≤ mn) :
     (((((mp : ℤ) - (mn : ℤ) : ℤ) : ℚ) / (Q : ℚ) : ℚ) : ℝ) = sfrac true (mn - mp) Q := by
-  simp only [Nat.ble_eq] at hle
   rw [sfrac_true_div]; push_cast [Nat.cast_sub hle]; ring
 
 /-- The real cast of a negated `ℚ` value flips the sign flag of its recognised `sfrac` form. -/
@@ -147,14 +140,12 @@ theorem sfrac_ratCast_neg (q : ℚ) (neg : Bool) (num den : ℕ)
 
 /-- Natural power of a recognised rational: `x ^ n = sfrac neg' (u^n) (v^n)` with sign
 `neg' = neg && n odd`, with no side condition on `u`, `v` or `n`. -/
-theorem sfrac_pow_eq (x : ℝ) (neg neg' : Bool) (u v n un vn : ℕ)
+@[kernel_reduce] theorem sfrac_pow_eq (x : ℝ) (neg neg' : Bool) (u v n un vn : ℕ)
     (hx : x = sfrac neg u v)
-    (hs : (Bool.xor neg' (Bool.and neg ((Nat.mod n 2).beq 1))).not = true)
-    (hun : un.beq (Nat.pow u n) = true) (hvn : vn.beq (Nat.pow v n) = true) :
+    (hs : !(neg' ^^ (neg && n % 2 == 1)))
+    (hun : un = u ^ n) (hvn : vn = v ^ n) :
     x ^ n = sfrac neg' un vn := by
-  obtain rfl : un = u ^ n := Nat.eq_of_beq_eq_true hun
-  obtain rfl : vn = v ^ n := Nat.eq_of_beq_eq_true hvn
-  subst hx
+  subst hun hvn hx
   have hdiv : ((u : ℝ) / v) ^ n = ((u ^ n : ℕ) : ℝ) / ((v ^ n : ℕ) : ℝ) := by
     push_cast
     rw [div_pow]
@@ -166,13 +157,12 @@ theorem sfrac_pow_eq (x : ℝ) (neg neg' : Bool) (u v n un vn : ℕ)
     cases neg' with
     | true =>
       have hodd : Odd n := by
-        have h1 : Nat.mod n 2 = 1 := Nat.eq_of_beq_eq_true (by simpa using hs)
-        exact Nat.odd_iff.2 (by omega)
+        have h1 : n % 2 = 1 := by simpa using hs
+        exact Nat.odd_iff.2 h1
       rw [sfrac_true_div, sfrac_true_div, neg_div, neg_div, hodd.neg_pow, hdiv]
     | false =>
       have heven : Even n := by
-        have h1 : Nat.beq (Nat.mod n 2) 1 = false := by simpa using hs
-        have h2 : n % 2 ≠ 1 := Nat.ne_of_beq_eq_false h1
+        have h2 : n % 2 ≠ 1 := by simpa using hs
         exact Nat.even_iff.2 (by omega)
       rw [sfrac_true_div, sfrac_false_div, neg_div, heven.neg_pow, hdiv]
 

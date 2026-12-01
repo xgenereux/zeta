@@ -35,8 +35,11 @@ theorem arctanRat_encloses {u v D : ℕ} {e : Encl} (h : arctanRat u v D = some 
     simp only [arctanRatOk, Bool.and_eq_true, and_assoc] at hc
     obtain ⟨huv, hQe, hQo, hD, hv, hM, hMm, htail, hr1, hr2, hQ⟩ := hc
     cases h
-    exact arctan_dyadic_bound _ _ _ _ _ _ _ _ _ _ _ _ _ _ huv hQe hQo hD hv hM hMm rfl rfl htail
-      hr1 hr2 hQ
+    exact arctan_dyadic_bound _ _ _ _ _ _ _ _ _ _ _ _ _ _ (Nat.le_of_ble_eq_true huv)
+      (Nat.le_of_ble_eq_true hQe) (Nat.le_of_ble_eq_true hQo) (Nat.le_of_ble_eq_true hD)
+      (Nat.le_of_ble_eq_true hv) (Nat.le_of_ble_eq_true hM) (Nat.eq_of_beq_eq_true hMm) rfl rfl
+      (Nat.le_of_ble_eq_true htail) (Nat.le_of_ble_eq_true hr1) (Nat.le_of_ble_eq_true hr2)
+      (Nat.le_of_ble_eq_true hQ)
   · cases h
 
 end Native

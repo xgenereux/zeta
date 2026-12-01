@@ -113,7 +113,7 @@ def mkZI (a b : ℝ) (h : a ≤ b) (fc sc fb sb : ℕ) : ZIntervalEM :=
 meta def decLeDec (am adp bm bdp : Nat) : MetaM Expr := do
   let aE ← ofSciReal am adp
   let bE ← ofSciReal bm bdp
-  return mkAppN (mkConst ``Enclosure.dec_le_dec)
+  return mkAppN (mkConst ``Enclosure.dec_le_dec.raw)
     #[aE, bE, mkNatLit am, mkNatLit (10 ^ adp), mkNatLit bm, mkNatLit (10 ^ bdp),
       sfracEq am adp, sfracEq bm bdp, BSN.reflBoolTrue, BSN.reflBoolTrue, BSN.reflBoolTrue]
 

@@ -108,7 +108,7 @@ structure CNear where
 
 /-- `r` recentred to the fields `(cn', cd', rn', rd')` by `Real.IsNear.recentre'`. -/
 meta def mkRecentreNear (r : RNear) (cn' cd' rn' rd' : ℕ) : MetaM RNear := do
-  let proof := mkAppN (mkConst ``Real.IsNear.recentre')
+  let proof := mkAppN (mkConst ``Real.IsNear.recentre.raw)
     #[r.x, toExpr r.neg, natLitShared r.cn, natLitShared r.cd, natLitShared r.rn, natLitShared r.rd,
       natLitShared cn', natLitShared cd', natLitShared rn', natLitShared rd',
       r.proof, reflBoolTrue]
@@ -205,7 +205,7 @@ meta def mkSinNearAuto (u v D : ℕ) : MetaM RNear := do
 
 /-- An enclosure of `sin` of an enclosed real (either centre sign). -/
 meta def mkSinImageNear (a : RNear) (D : ℕ) : MetaM RNear :=
-  mkImageNear mkSinNearAuto ``sin_neg_of_bound ``Real.IsNear.sin_image ``Real.sin true a D
+  mkImageNear mkSinNearAuto ``sin_neg_of_bound ``Real.IsNear.sin_image.raw ``Real.sin true a D
 
 /-- An enclosure of `Real.log n` for odd `n ≤ 5` (the artanh convergence range); larger `n` use
 `mkLogRatReduceNear` with `b = 1`. -/
@@ -213,7 +213,7 @@ meta def mkLogNear (n D : ℕ) : MetaM RNear := do
   let u := (n - 1) / 2
   let v := (n + 1) / 2
   let (app, p, Q) ← mkLogPos u v D
-  let proof := mkAppN (mkConst ``log_nat_of_cert)
+  let proof := mkAppN (mkConst ``log_nat_of_cert.raw)
     #[natLitShared (v + u), natLitShared (v - u), natLitShared n, toExpr false, natLitShared p,
       natLitShared Q,
       natLitShared 1,
@@ -236,9 +236,9 @@ meta def mkLogRatReduceNear (a b D E : ℕ) : MetaM RNear := do
     | none =>
       let (h2raw, p2, Q2) ← mkLogPos 1 3 E
       pure (E, p2, Q2,
-            mkAppN (mkConst ``log_two_eq)
+            mkAppN (mkConst ``log_two_eq.raw)
             #[natLitShared p2, natLitShared Q2, natLitShared E, h2raw])
-  let proof := mkAppN (mkConst ``log_rat_reduce_isNear)
+  let proof := mkAppN (mkConst ``log_rat_reduce_isNear.raw)
     #[natLitShared a, natLitShared b, natLitShared k, natLitShared (2 * a),
       natLitShared (b * 2 ^ (k + 1)),
       natLitShared pr, natLitShared Qr, natLitShared p2, natLitShared Q2,
@@ -261,18 +261,18 @@ meta def mkCosNearAuto (u v D : ℕ) : MetaM RNear := do
 
 /-- An enclosure of `cos` of an enclosed real (either centre sign). -/
 meta def mkCosImageNear (a : RNear) (D : ℕ) : MetaM RNear :=
-  mkImageNear mkCosNearAuto ``cos_neg_of_bound ``Real.IsNear.cos_image ``Real.cos false a D
+  mkImageNear mkCosNearAuto ``cos_neg_of_bound ``Real.IsNear.cos_image.raw ``Real.cos false a D
 
 /-- The exact (radius `0`) enclosure of the rational `cn/cd`. -/
 meta def mkConstNear (cn cd : ℕ) : MetaM RNear := do
   let proof :=
-      mkAppN (mkConst ``Real.IsNear.const) #[toExpr false, natLitShared cn, natLitShared cd]
+      mkAppN (mkConst ``Real.IsNear.const.raw) #[toExpr false, natLitShared cn, natLitShared cd]
   return { proof, x := mkSfracR false cn cd, neg := false, cn, cd, rn := 0, rd := 1 }
 
 /-- The exact (radius `0`) enclosure of `q`, passed through `renorm`. -/
 meta def mkRatConstNear (q : ℚ) : MetaM RNear := do
   let neg := decide (q < 0)
-  let proof := mkAppN (mkConst ``Real.IsNear.const)
+  let proof := mkAppN (mkConst ``Real.IsNear.const.raw)
     #[toExpr neg, natLitShared q.num.natAbs, natLitShared q.den]
   renorm { proof, x := mkSfracR neg q.num.natAbs q.den, neg, cn := q.num.natAbs, cd := q.den,
            rn := 0, rd := 1 }
@@ -302,7 +302,7 @@ meta def mkSqrtImageNear (S : RNear) (D : ℕ) : MetaM RNear := do
   let Nhi := (cnrd + rncd) * Q ^ 2
   let a := Nat.sqrt (Nlo / Mden)
   let b := Nat.sqrt (Nhi / Mden) + 1
-  let proof := mkAppN (mkConst ``Real.IsNear.sqrt_image)
+  let proof := mkAppN (mkConst ``Real.IsNear.sqrt_image.raw)
     #[S.x, natLitShared S.cn, natLitShared S.cd, natLitShared S.rn, natLitShared S.rd,
       natLitShared a, natLitShared b, natLitShared Q, S.proof, reflBoolTrue, reflBoolTrue,
       reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue]
@@ -343,13 +343,13 @@ private meta def mkAddLike (thm : Name) (signed sub : Bool) (a b : RNear) (neg :
   -- the sign-specialized variants carry no Bool args (the sign case is baked into the lemma);
   -- `signed` selects the general numPos form (only for combinations a variant can't cover)
   let boolArgs : Array Expr := if signed then #[toExpr a.neg, toExpr b.neg, toExpr neg] else #[]
-  -- The general `addLit`/`subLit` still takes its nine conditions separately; the sign variants
-  -- take the centre condition and then `addLitOk`, which carries the other eight.
+  -- The general `addLit.raw`/`subLit.raw` takes its nine conditions separately; the sign variants
+  -- are `@[kernel_reduce pack]`, so their `.raw` takes the one packed check `….ok … = true`.
   let condArgs : Array Expr :=
     if signed then
       #[reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue,
         reflBoolTrue, reflBoolTrue, reflBoolTrue]
-    else #[reflBoolTrue, reflBoolTrue]
+    else #[reflBoolTrue]
   let proof := mkAppN (mkConst thm)
     (#[a.x, b.x] ++ boolArgs ++
     #[natLitShared a.cn, natLitShared a.cd, natLitShared a.rn, natLitShared a.rd,
@@ -362,22 +362,22 @@ private meta def mkAddLike (thm : Name) (signed sub : Bool) (a b : RNear) (neg :
 /-- The sign-specialized `addLit` variant for input signs `(nx, ny)` and result sign `nR`, or
 `none` when there is none (the general lemma is then used). -/
 private meta def addLitVariant : Bool → Bool → Bool → Option Name
-  | false, false, false => some ``Real.IsNear.addLit_ff
-  | true,  true,  true  => some ``Real.IsNear.addLit_tt
-  | false, true,  false => some ``Real.IsNear.addLit_ft_p
-  | false, true,  true  => some ``Real.IsNear.addLit_ft_n
-  | true,  false, false => some ``Real.IsNear.addLit_tf_p
-  | true,  false, true  => some ``Real.IsNear.addLit_tf_n
+  | false, false, false => some ``Real.IsNear.addLit_ff.raw
+  | true,  true,  true  => some ``Real.IsNear.addLit_tt.raw
+  | false, true,  false => some ``Real.IsNear.addLit_ft_p.raw
+  | false, true,  true  => some ``Real.IsNear.addLit_ft_n.raw
+  | true,  false, false => some ``Real.IsNear.addLit_tf_p.raw
+  | true,  false, true  => some ``Real.IsNear.addLit_tf_n.raw
   | _,     _,     _     => none
 
 /-- The sign-specialized `subLit` variant (same convention). -/
 private meta def subLitVariant : Bool → Bool → Bool → Option Name
-  | false, false, false => some ``Real.IsNear.subLit_ff_p
-  | false, false, true  => some ``Real.IsNear.subLit_ff_n
-  | false, true,  false => some ``Real.IsNear.subLit_ft
-  | true,  false, true  => some ``Real.IsNear.subLit_tf
-  | true,  true,  false => some ``Real.IsNear.subLit_tt_p
-  | true,  true,  true  => some ``Real.IsNear.subLit_tt_n
+  | false, false, false => some ``Real.IsNear.subLit_ff_p.raw
+  | false, false, true  => some ``Real.IsNear.subLit_ff_n.raw
+  | false, true,  false => some ``Real.IsNear.subLit_ft.raw
+  | true,  false, true  => some ``Real.IsNear.subLit_tf.raw
+  | true,  true,  false => some ``Real.IsNear.subLit_tt_p.raw
+  | true,  true,  true  => some ``Real.IsNear.subLit_tt_n.raw
   | _,     _,     _     => none
 
 /-- An enclosure of `x + y` from enclosures of `x` and `y`. -/
@@ -385,22 +385,22 @@ meta def addNear (a b : RNear) : MetaM RNear := do
   let (neg, cn) := addCentreFields a b false
   match addLitVariant a.neg b.neg neg with
   | some thm => mkAddLike thm false false a b neg cn
-  | none => mkAddLike ``Real.IsNear.addLit true false a b neg cn
+  | none => mkAddLike ``Real.IsNear.addLit.raw true false a b neg cn
 
 /-- An enclosure of `x - y` from enclosures of `x` and `y`. -/
 meta def subNear (a b : RNear) : MetaM RNear := do
   let (neg, cn) := addCentreFields a b true
   match subLitVariant a.neg b.neg neg with
   | some thm => mkAddLike thm false true a b neg cn
-  | none => mkAddLike ``Real.IsNear.subLit true true a b neg cn
+  | none => mkAddLike ``Real.IsNear.subLit.raw true true a b neg cn
 
 /-- The sign-specialized `mulLit` variant for input signs `(nx, ny)`, whose conclusion carries the
 literal sign `nx ^^ ny` rather than a `Bool.xor` term. -/
 private meta def mulLitVariant : Bool → Bool → Name
-  | false, false => ``Real.IsNear.mulLit_ff
-  | false, true  => ``Real.IsNear.mulLit_ft
-  | true,  false => ``Real.IsNear.mulLit_tf
-  | true,  true  => ``Real.IsNear.mulLit_tt
+  | false, false => ``Real.IsNear.mulLit_ff.raw
+  | false, true  => ``Real.IsNear.mulLit_ft.raw
+  | true,  false => ``Real.IsNear.mulLit_tf.raw
+  | true,  true  => ``Real.IsNear.mulLit_tt.raw
 
 /-- An enclosure of `x * y` from enclosures of `x` and `y`, with `gcd`-reduced literal fields and
 no renormalization. -/
@@ -452,20 +452,20 @@ builder `encl i` enclosing `f i`. -/
 meta partial def mkFinsetIcoSumNear (encl : ℕ
       → MetaM RNear) (f : Expr) (a b : ℕ) : MetaM RNear := do
   if a ≥ b then
-    let proof := mkAppN (mkConst ``Real.IsNear.sum_Ico_empty)
+    let proof := mkAppN (mkConst ``Real.IsNear.sum_Ico_empty.raw)
       #[f, natLitShared a, natLitShared b, reflBoolTrue]
     return { proof, x := mkFinsetIcoSumE f a b, neg := false, cn := 0, cd := 1, rn := 0, rd := 1 }
   else if a + 1 == b then
     let term ← encl a
-    let he :=
-        mkAppN (mkConst ``sum_Ico_width_one_real) #[f, natLitShared a, natLitShared b, reflBoolTrue]
+    let he := mkAppN (mkConst ``sum_Ico_width_one_real.raw)
+      #[f, natLitShared a, natLitShared b, reflBoolTrue]
     ofEqNear (mkFinsetIcoSumE f a b) he term
   else
     let m := (a + b) / 2
     let hl ← mkFinsetIcoSumNear encl f a m
     let hr ← mkFinsetIcoSumNear encl f m b
     let hsum ← addNear hl hr
-    let he := mkAppN (mkConst ``sum_Ico_consec_real)
+    let he := mkAppN (mkConst ``sum_Ico_consec_real.raw)
       #[f, natLitShared a, natLitShared m, natLitShared b, reflBoolTrue, reflBoolTrue]
     ofEqNear (mkFinsetIcoSumE f a b) he hsum
 
@@ -481,7 +481,7 @@ meta def mkFinsetSumNear (encl : ℕ → MetaM RNear) (f : Expr) : FinsetShape �
   | .ico a b => mkFinsetIcoSumNear encl f a b
   | .range n => do
     let r ← mkFinsetIcoSumNear encl f 0 n
-    let he := mkAppN (mkConst ``sum_range_eq_Ico_real) #[f, natLitShared n]
+    let he := mkAppN (mkConst ``sum_range_eq_Ico_real.raw) #[f, natLitShared n]
     ofEqNear (mkFinsetRangeSumE f n) he r
 
 /-- An enclosure of `Real.log (a/b)` for `a ≥ b > 0`: direct in the artanh range
@@ -586,7 +586,7 @@ elab "log_check" : tactic => do
     #[pE, natLitShared pn, natLitShared pd, natLitShared cn, natLitShared cd, natLitShared rn,
       natLitShared rd,
       toExpr cneg, ppf, cert0.proof]
-  let pf := mkAppN (mkConst ``log_verify_gen)
+  let pf := mkAppN (mkConst ``log_verify_gen.raw)
     #[pE, xE, epsE, toExpr cneg, toExpr xneg, natLitShared cn, natLitShared cd, natLitShared rn,
       natLitShared rd,
       natLitShared xn, natLitShared xd, natLitShared en, natLitShared ed, cert, xpf, epf,
@@ -621,7 +621,7 @@ meta def mkInvImageNear (S : RNear) (D : ℕ) : MetaM RNear := do
   let hin := S.cn * S.rd + S.rn * S.cd
   let a := (Q * den) / hin
   let b := (Q * den + lon - 1) / lon
-  let proof := mkAppN (mkConst ``Real.IsNear.inv_image)
+  let proof := mkAppN (mkConst ``Real.IsNear.inv_image.raw)
     #[S.x, natLitShared S.cn, natLitShared S.cd, natLitShared S.rn, natLitShared S.rd,
       natLitShared a, natLitShared b, natLitShared Q, S.proof, reflBoolTrue, reflBoolTrue,
       reflBoolTrue, reflBoolTrue, reflBoolTrue, reflBoolTrue]
@@ -655,14 +655,14 @@ meta def mkLogImageNear (S : RNear) (D : ℕ) : MetaM RNear := do
   let rnR := ((max (cQ - q1) (q2 - cQ)) * Q).ceil.toNat
   -- sign-specialized variants (numPos-free hL/hH); impossible combinations fall back
   let variant : Option Name := match h1.neg, h2.neg, nR with
-    | false, false, false => some ``isNear_log_image_fff
-    | true,  true,  true  => some ``isNear_log_image_ttt
-    | true,  false, false => some ``isNear_log_image_tff
-    | true,  false, true  => some ``isNear_log_image_tft
+    | false, false, false => some ``isNear_log_image_fff.raw
+    | true,  true,  true  => some ``isNear_log_image_ttt.raw
+    | true,  false, false => some ``isNear_log_image_tff.raw
+    | true,  false, true  => some ``isNear_log_image_tft.raw
     | _,     _,     _     => none
   let boolArgs : Array Expr := if variant.isSome then #[]
     else #[toExpr h1.neg, toExpr h2.neg, toExpr nR]
-  let proof := mkAppN (mkConst (variant.getD ``isNear_log_image))
+  let proof := mkAppN (mkConst (variant.getD ``isNear_log_image.raw))
     (#[S.x] ++ boolArgs ++
     #[natLitShared S.cn, natLitShared S.cd, natLitShared S.rn, natLitShared S.rd,
       natLitShared L1, natLitShared K1, natLitShared L2, natLitShared K2,
@@ -713,13 +713,13 @@ meta def mkArctanNearGen (u v D : ℕ) : MetaM RNear := do
     throwError "mkArctanNearGen: the argument u/v needs v > 0"
   else if u == v then
     let quarter ← mkPiScaledNear 1 4 D
-    let he := mkAppN (mkConst ``arctan_diag)
+    let he := mkAppN (mkConst ``arctan_diag.raw)
       #[natLitShared u, natLitShared v, reflBoolTrue, reflBoolTrue]
     ofEqNear (mkRealFn ``Real.arctan (mkCastDivR u v)) he quarter
   else
     let inner ← mkArctanNear v u (2 * D)
     let halfPi ← mkPiScaledNear 1 2 (2 * D)
-    let he := mkAppN (mkConst ``arctan_recip)
+    let he := mkAppN (mkConst ``arctan_recip.raw)
       #[natLitShared u, natLitShared v, reflBoolTrue, reflBoolTrue]
     ofEqNear (mkRealFn ``Real.arctan (mkCastDivR u v)) he (← subNear halfPi inner)
 
@@ -741,10 +741,10 @@ meta def cLogNear (p r q D : ℕ) : MetaM CNear := do
   let M := q * q
   let logNM ← mkLogNearOf N M (2 * D) (2 * D)
   let reRaw ← mulNear (← mkConstNear 1 2) logNM
-  let heRe := mkAppN (mkConst ``clog_re_eq)
+  let heRe := mkAppN (mkConst ``clog_re_eq.raw)
     #[natLitShared p, natLitShared r, natLitShared q, natLitShared N, natLitShared M,
       reflBoolTrue, reflBoolTrue, reflBoolTrue]
-  let heIm := mkAppN (mkConst ``clog_im_eq)
+  let heIm := mkAppN (mkConst ``clog_im_eq.raw)
     #[natLitShared p, natLitShared r, natLitShared q, reflBoolTrue, reflBoolTrue]
   let zlog := mkClogZE p r q
   return { re := ← ofEqNear (mkApp (mkConst ``Complex.re) zlog) heRe reRaw,

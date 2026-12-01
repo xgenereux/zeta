@@ -166,7 +166,7 @@ end Comparator
         total += cur.count
         bn, bd = cur.last
         steps.append(f"  have u_{cur.seam_tag} : BatchSpec {total} {a0} {ad0} {bn} {bd} :=\n"
-                     f"    BatchSpec.append u_{prev.seam_tag} h_{cur.seam_tag} rfl rfl rfl")
+                     f"    BatchSpec.append.raw u_{prev.seam_tag} h_{cur.seam_tag} rfl rfl rfl")
     last = refs[-1]
     solution = header(src, note_s, SCRIPT) + f"""import Batches.Statements
 import Zeta.Zeros.Certificates.Fold

@@ -25,31 +25,28 @@ open Enclosure
 open TangentNumbers
 
 /-- `B_{2m+2}` for even `m` (positive value) in real `sfrac` form: `p/q` validated against
-`(2m+2)·T_{m+1} / (2^{2m+2}(2^{2m+2}−1))` by one cross-multiplication. -/
-theorem bern_real_tangent_pos (m Tn p q : ℕ)
+`(2m+2)·T_{m+1} / (2^{2m+2}(2^{2m+2}−1))` by one cross-multiplication. The generator proves `hT` by
+the lemma `tangentNumberLit_k`, so `keep` leaves it an equation in the generated statement. -/
+@[kernel_reduce keep hT] theorem bern_real_tangent_pos (m Tn p q : ℕ)
     (hT : tangentNumber (m + 1) = Tn)
-    (hm : Nat.beq (m % 2) 0 = true)
-    (hq : Nat.ble 1 q = true)
-    (hcross : Nat.beq (p.mul ((Nat.pow 2 ((Nat.mul 2 m).add 2)).mul
-          ((Nat.pow 2 ((Nat.mul 2 m).add 2)).sub 1)))
-        (q.mul (((Nat.mul 2 m).add 2).mul Tn)) = true) :
+    (hm : m % 2 = 0)
+    (hq : 1 ≤ q)
+    (hcross : p * (2 ^ (2 * m + 2) * (2 ^ (2 * m + 2) - 1)) = q * ((2 * m + 2) * Tn)) :
     (bernoulli (2 * m + 2) : ℝ) = sfrac false p q := by
-  rw [bernoulli_eq_neg_one_pow_mul_div m Tn p q hT (pos_of_ble hq) (Nat.eq_of_beq_eq_true hcross),
-    (Nat.even_iff.mpr (Nat.eq_of_beq_eq_true hm)).neg_one_pow, one_mul]
+  rw [bernoulli_eq_neg_one_pow_mul_div m Tn p q hT hq hcross,
+    (Nat.even_iff.mpr hm).neg_one_pow, one_mul]
   exact sfrac_ratCast_natDiv p q
 
 /-- `B_{2m+2}` for odd `m` (where the value is negative) in real `sfrac` form; the mirror of
 `bern_real_tangent_pos`. -/
-theorem bern_real_tangent_neg (m Tn p q : ℕ)
+@[kernel_reduce keep hT] theorem bern_real_tangent_neg (m Tn p q : ℕ)
     (hT : tangentNumber (m + 1) = Tn)
-    (hm : Nat.beq (m % 2) 1 = true)
-    (hq : Nat.ble 1 q = true)
-    (hcross : Nat.beq (p.mul ((Nat.pow 2 ((Nat.mul 2 m).add 2)).mul
-          ((Nat.pow 2 ((Nat.mul 2 m).add 2)).sub 1)))
-        (q.mul (((Nat.mul 2 m).add 2).mul Tn)) = true) :
+    (hm : m % 2 = 1)
+    (hq : 1 ≤ q)
+    (hcross : p * (2 ^ (2 * m + 2) * (2 ^ (2 * m + 2) - 1)) = q * ((2 * m + 2) * Tn)) :
     (bernoulli (2 * m + 2) : ℝ) = sfrac true p q := by
-  rw [bernoulli_eq_neg_one_pow_mul_div m Tn p q hT (pos_of_ble hq) (Nat.eq_of_beq_eq_true hcross),
-    (Nat.odd_iff.mpr (Nat.eq_of_beq_eq_true hm)).neg_one_pow, sfrac_true_div]
+  rw [bernoulli_eq_neg_one_pow_mul_div m Tn p q hT hq hcross,
+    (Nat.odd_iff.mpr hm).neg_one_pow, sfrac_true_div]
   push_cast
   ring
 
@@ -57,8 +54,9 @@ theorem bern_real_tangent_neg (m Tn p q : ℕ)
 
 open Lean Lean.Meta Lean.Elab Lean.Elab.Term Lean.Elab.Command in
 /-- `derive_bern_real N` adds `bern_real_1 … bern_real_N`, each
-`bern_real_k : (bernoulli (2 * k) : ℝ) = sfrac neg p q` with `±p/q` the reduced value of `B_{2k}`.
-`N ≤ 99` (the tangent table's range). -/
+`bern_real_k : (bernoulli (2 * k) : ℝ) = sfrac neg p q` with `±p/q` the reduced value of `B_{2k}`,
+stated in kernel spelling (`Nat.mul` and raw literals) to match the generated `T.raw` statements
+that take it as a hypothesis. `N ≤ 99` (the tangent table's range). -/
 elab "derive_bern_real " nStx:num : command => do
   let N := nStx.getNat
   if 100 ≤ N then throwError "derive_bern_real: the shared tangent table covers k ≤ 99"
@@ -82,14 +80,18 @@ elab "derive_bern_real " nStx:num : command => do
       let p := A / g
       let q := Dq / g
       let neg := m % 2 == 1
+      -- `hT` in the generated statement is `tangentNumber (Nat.add m 1) = Tn` (a kept hypothesis),
+      -- which the table lemma proves: the kernel only compares its index `k` with `m + 1`
       let hT : Expr := .const litName []
-      let lemName : Name := if neg then ``bern_real_tangent_neg else ``bern_real_tangent_pos
+      let lemName : Name :=
+        if neg then ``bern_real_tangent_neg.raw else ``bern_real_tangent_pos.raw
       let proof := mkAppN (.const lemName [])
         #[mkRawNatLit m, mkRawNatLit Tval, mkRawNatLit p, mkRawNatLit q, hT,
           reflBoolTrue, reflBoolTrue, reflBoolTrue]
       let negStx := mkIdent (if neg then ``Bool.true else ``Bool.false)
       let stmt ← elabTermAndSynthesize
-        (← `((bernoulli (2 * $(quote k)) : ℝ) = sfrac $negStx $(quote p) $(quote q)))
+        (← `((bernoulli (Nat.mul (nat_lit 2) (nat_lit $(Syntax.mkNatLit k))) : ℝ)
+          = sfrac $negStx (nat_lit $(Syntax.mkNatLit p)) (nat_lit $(Syntax.mkNatLit q))))
         (some (.sort .zero))
       let nm := curNs ++ Name.mkSimple ("bern_real_" ++ toString k)
       addDecl (.thmDecl { name := nm, levelParams := [], type := stmt, value := proof })

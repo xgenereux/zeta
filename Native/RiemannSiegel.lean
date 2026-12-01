@@ -38,7 +38,7 @@ theorem cutoff_eq {tn td ν : ℕ} (h : cutoff tn td = some ν) :
     simp only [cutoffOk, Bool.and_eq_true, and_assoc] at hc
     obtain ⟨htd, hlo, hhi⟩ := hc
     cases h
-    exact floor_sqrt_eq_dec tn td _ rfl htd hlo hhi
+    exact floor_sqrt_eq_dec.raw tn td _ rfl htd hlo hhi
   · cases h
 
 /-! ### `T = t/2π` -/
@@ -69,7 +69,7 @@ theorem thetaWith_encloses {tn td W Q : ℕ} {c : ThetaConsts} {logPi : Option E
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨lSQ, hlSQ, a₁, ha₁, atn, hatn, hp, hhp, d, hd, a₂, ha₂, lp, hlp, a₃, ha₃, s₁, hs₁,
       s₂, hs₂, s₃, hs₃, he⟩ := h
-    rw [riemannSiegelThetaApproximant_two_zero_mk _ tn td _ _ _ _ _ _ _ rfl htn htd hS hQ hV hT4
+    rw [riemannSiegelThetaApproximant_two_zero_mk.raw _ tn td _ _ _ _ _ _ _ rfl htn htd hS hQ hV hT4
       hT2 hRn hRd]
     have elSQ := logRatSigned_encloses hlSQ
     rw [← sfrac_false_div] at elSQ
@@ -351,7 +351,7 @@ theorem corrLeaves_encloses {tab : TermTable} {P : Encl} {Q : ℕ} {p : ℝ} {L 
 theorem correction_encloses {L : CorrLeaves} {Q : ℕ} {p : ℝ} {e : Encl} (hL : L.Encloses p)
     (hC : Real.cos (sfrac false (nat_lit 2) (nat_lit 1) * Real.pi * p) ≠ 0)
     (h : correction L Q = some e) : e.Encloses (Zeta.RiemannSiegel.correction p) := by
-  rw [correction_mk p hC]
+  rw [correction_mk.raw p hC]
   exact Encl.mulR_encloses hL.iC hL.cφ h
 
 theorem corrA_encloses {L : CorrLeaves} {P : Encl} {Q : ℕ} {p : ℝ} {e : Encl}
@@ -390,7 +390,7 @@ theorem deriv1_encloses {L : CorrLeaves} {X : CorrAux} {ψ e : Encl} {Q : ℕ} {
     e.Encloses (iteratedDeriv 1 Zeta.RiemannSiegel.correction p) := by
   simp only [deriv1, Option.bind_eq_some_iff] at h
   obtain ⟨a, ha, b, hb, c, hc, he⟩ := h
-  rw [deriv_correction_mk p hC]
+  rw [deriv_correction_mk.raw p hC]
   exact Encl.mulR_encloses hL.iC (Encl.subR_encloses
     (Encl.negate_encloses (Encl.mulR_encloses hX.A hL.sφ ha))
     (Encl.mulR_encloses (Encl.negate_encloses hX.Y) hψ hb) hc) he
@@ -404,7 +404,7 @@ theorem deriv2_encloses {L : CorrLeaves} {X : CorrAux} {ψ ψ₁ e : Encl} {Q : 
   simp only [deriv2, Option.bind_eq_some_iff] at h
   obtain ⟨aa, haa, t₁, ht₁, fp, hfp, t₂, ht₂, ty, hty, t₃, ht₃, t₄, ht₄, s₁, hs₁, s₂, hs₂, s₃,
     hs₃, he⟩ := h
-  rw [iteratedDeriv_two_correction_mk p hC]
+  rw [iteratedDeriv_two_correction_mk.raw p hC]
   have et₁ := Encl.mulR_encloses (Encl.mulR_encloses hX.A hX.A haa) hL.cφ ht₁
   have et₂ := Encl.mulR_encloses (Encl.mulR_encloses (Encl.const_encloses false 4 1)
     piEncl_encloses hfp) hL.sφ ht₂
@@ -424,7 +424,7 @@ theorem deriv3_encloses {L : CorrLeaves} {X : CorrAux} {ψ ψ₁ ψ₂ e : Encl}
   simp only [deriv3, Option.bind_eq_some_iff] at h
   obtain ⟨aa, haa, aaa, haaa, t₁, ht₁, ta, hta, fp, hfp, tafp, htafp, t₂, ht₂, ty, hty, t₃, ht₃,
     tz, htz, t₄, ht₄, ep, hep, eps, heps, t₅, ht₅, s₁, hs₁, s₂, hs₂, s₃, hs₃, s₄, hs₄, he⟩ := h
-  rw [iteratedDeriv_three_correction_mk p hC]
+  rw [iteratedDeriv_three_correction_mk.raw p hC]
   have et₁ := Encl.mulR_encloses (Encl.mulR_encloses (Encl.mulR_encloses hX.A hX.A haa) hX.A haaa)
     hL.sφ ht₁
   have et₂ := Encl.mulR_encloses (Encl.mulR_encloses (Encl.mulR_encloses
@@ -445,7 +445,7 @@ theorem correctionLinear_encloses {X : CorrAux} {ψ₃ e : Encl} {Q : ℕ} {p : 
     e.Encloses (Zeta.RiemannSiegel.correctionLinear p) := by
   simp only [correctionLinear, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨n, hn, i, hi, m, hm, rfl⟩ := h
-  rw [correctionLinear_mk p]
+  rw [correctionLinear_mk.raw p]
   exact Encl.negate_encloses (Encl.mulR_encloses hψ₃ (Encl.inv_encloses
     (Encl.mulR_encloses (Encl.const_encloses false 96 1) hX.pi2 hn) hi) hm)
 
@@ -501,7 +501,8 @@ theorem cos_ne_zero_of_endpointPos {tn td ν : ℕ} (hpos : endpointPos tn td = 
     Real.cos (sfrac false (nat_lit 2) (nat_lit 1) * Real.pi
       * (Real.sqrt (sfrac false tn td / (2 * Real.pi)) - sfrac false ν (nat_lit 1))) ≠ 0 := by
   simp only [endpointPos, Bool.and_eq_true] at hpos
-  exact cos_two_pi_p_ne_zero_mk _ tn td ν rfl hpos.1 hpos.2 hν
+  exact cos_two_pi_p_ne_zero_mk _ tn td ν rfl (Nat.le_of_ble_eq_true hpos.1)
+    (Nat.le_of_ble_eq_true hpos.2) hν
 
 theorem approx₁Of_encloses {tn td ν Q : ℕ} {A : ApproxParts} {e : Encl}
     (hpos : endpointPos tn td = true)
@@ -550,8 +551,8 @@ theorem thetaF_encloses {tn td W Q : ℕ} {c : ThetaConsts} {H lp θ : Fx} (hQ :
     obtain ⟨htn, htd, hS, hQc, hV, hT4, hT2, hRn, hRd, hT4p, hT2p, hRdp⟩ := hc
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨lSQ, hlSQ, L, hL, atn, hatn, A, hA, rfl⟩ := h
-    rw [riemannSiegelThetaApproximant_two_zero_mk _ tn td _ _ _ _ _ _ _ rfl htn htd hS hQc hV hT4
-      hT2 hRn hRd]
+    rw [riemannSiegelThetaApproximant_two_zero_mk.raw _ tn td _ _ _ _ _ _ _ rfl htn htd hS hQc hV
+      hT4 hT2 hRn hRd]
     have elSQ := logRatSigned_encloses hlSQ
     rw [← sfrac_false_div] at elSQ
     have eL := Fx.ofEncl_encloses hQ elSQ hL
@@ -578,7 +579,7 @@ theorem corrF_encloses {tab : TermTable} {H TP P ψ : Fx} {p : ℝ} (htab : tab.
     (h : corrF tab H TP P = some ψ) : ψ.Encloses tab.Q (Zeta.RiemannSiegel.correction p) := by
   simp only [corrF, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨CS, hCS, iC, hiC, cs, hcs, rfl⟩ := h
-  rw [correction_mk p hC]
+  rw [correction_mk.raw p hC]
   have eCS := Fx.cosSinT_encloses htab.Q hH htab.trig (Fx.mul_encloses htab.Q hTP hP) hCS
   have eiC := Fx.inv_encloses eCS.1 hiC
   have eq := Fx.sub_encloses (Fx.sub_encloses (Fx.mul_encloses htab.Q hP hP) hP)
@@ -658,7 +659,7 @@ theorem errBoundWith_encloses {tn td Q : ℕ} {e : Encl} (h : errBoundWith tn td
     have ea₂ := Encl.mulR_encloses (Encl.const_encloses false 1 32) (Encl.inv_encloses em₃ hi₂) ha₂
     have ea₃ := Encl.mulR_encloses (Encl.const_encloses false 13 10) (Encl.inv_encloses er₃ hi₃)
       ha₃
-    rw [hardyZErrorBoundRS₀_mk _ tn td rfl htn htd]
+    rw [hardyZErrorBoundRS₀_mk.raw _ tn td rfl htn htd]
     exact Encl.addR_encloses (Encl.addR_encloses ea₁ ea₂ hs₁) ea₃ he
   · rw [ite_eq_right hc] at h
     cases h
@@ -683,7 +684,7 @@ theorem errBound₁With_encloses {tn td Q : ℕ} {e : Encl} (h : errBound₁With
     have em₃ := Encl.mulR_encloses (Encl.mulR_encloses eqT eqT hm₂) eqT hm₃
     have ea₁ := Encl.mulR_encloses (Encl.const_encloses false 25 4) (Encl.inv_encloses eqT hi₁) ha₁
     have ea₂ := Encl.mulR_encloses (Encl.const_encloses false 1 32) (Encl.inv_encloses em₃ hi₂) ha₂
-    rw [hardyZErrorBoundRS_mk _ tn td rfl htn htd]
+    rw [hardyZErrorBoundRS_mk.raw _ tn td rfl htn htd]
     exact Encl.addR_encloses ea₁ ea₂ he
   · rw [ite_eq_right hc] at h
     cases h

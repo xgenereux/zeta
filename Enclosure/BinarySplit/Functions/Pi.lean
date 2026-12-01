@@ -21,14 +21,13 @@ open Enclosure
 
 /-- Machin combiner for `π`: from enclosures (denominator `Q`, precision `1/D`) of `arctan(1/5)`
 and `arctan(1/239)`, conclude `π` at precision `1/E` when `20·E ≤ D`, centre `P = 16·c₁ − 4·c₂`. -/
-theorem pi_combine (c₁ c₂ Q D E P : ℕ)
-    (hD : Nat.ble 1 D) (hE : Nat.ble 1 E) (hDE : (Nat.mul 20 E).ble D)
-    (hP : (P.add (Nat.mul 4 c₂)).beq (Nat.mul 16 c₁))
+@[kernel_reduce] theorem pi_combine (c₁ c₂ Q D E P : ℕ)
+    (hD : 1 ≤ D) (hE : 1 ≤ E) (hDE : 20 * E ≤ D)
+    (hP : P + 4 * c₂ = 16 * c₁)
     (h₁ : Real.IsNear (Real.arctan (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ))) false c₁ Q 1 D)
     (h₂ : Real.IsNear (Real.arctan (((1 : ℕ) : ℝ) / ((239 : ℕ) : ℝ))) false c₂ Q 1 D) :
     Real.IsNear Real.pi false P Q 1 E := by
   rw [Real.IsNear, sfrac_false_div, Nat.cast_one] at h₁ h₂ ⊢
-  simp only [Nat.ble_eq, Nat.beq_eq, Nat.add_eq, Nat.mul_eq] at hDE hP
   -- `Nat.cast_one` above also rewrote the `↑1` numerators inside the arctan arguments
   have harg5 : ((1 : ℝ) / ((5 : ℕ) : ℝ)) = 5⁻¹ := by norm_num
   have harg239 : ((1 : ℝ) / ((239 : ℕ) : ℝ)) = 239⁻¹ := by norm_num
@@ -45,8 +44,8 @@ theorem pi_combine (c₁ c₂ Q D E P : ℕ)
         - 4 * (Real.arctan 239⁻¹ - (c₂ : ℝ) / Q) := by
     rw [hmachin, hPr]; ring
   rw [key]
-  have hDr : (0 : ℝ) < D := pos_real_of_ble hD
-  have hEr : (0 : ℝ) < E := pos_real_of_ble hE
+  have hDr : (0 : ℝ) < D := Nat.cast_pos.mpr hD
+  have hEr : (0 : ℝ) < E := Nat.cast_pos.mpr hE
   calc |16 * (Real.arctan 5⁻¹ - (c₁ : ℝ) / Q)
           - 4 * (Real.arctan 239⁻¹ - (c₂ : ℝ) / Q)|
       ≤ |16 * (Real.arctan 5⁻¹ - (c₁ : ℝ) / Q)|

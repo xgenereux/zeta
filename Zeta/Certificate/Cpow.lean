@@ -23,14 +23,14 @@ open Enclosure
 open Lean Meta
 
 /-- `√↑n = √(↑n/↑1)`, relating the ratio-form sqrt certificate to the plain cast. -/
-theorem sqrt_natCast_div_one (n : ℕ) :
-    Real.sqrt (n : ℝ) = Real.sqrt ((n : ℝ) / ((nat_lit 1 : ℕ) : ℝ)) := by
-  rw [show ((nat_lit 1 : ℕ) : ℝ) = 1 from Nat.cast_one, div_one]
+@[kernel_reduce] theorem sqrt_natCast_div_one (n : ℕ) :
+    Real.sqrt (n : ℝ) = Real.sqrt ((n : ℝ) / ((1 : ℕ) : ℝ)) := by
+  rw [Nat.cast_one, div_one]
 
 /-- Enclosure of `√↑n`, with no constant `1` cast in the enclosed value. -/
 meta def mkSqrtNatNear (n D : ℕ) : MetaM RNear := do
   let base ← mkSqrtNear n 1 D
-  let he := mkApp (mkConst ``sqrt_natCast_div_one) (natLitShared n)
+  let he := mkApp (mkConst ``sqrt_natCast_div_one.raw) (natLitShared n)
   ofEqNear (mkRealFn ``Real.sqrt (mkNatCastR n)) he base
 
 /-- Rectangle enclosure of `n^(σ + i·τ)` (`n ≥ 1`) for a half-integer real part `σ = m2/2` and a
